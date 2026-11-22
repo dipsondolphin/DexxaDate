@@ -14,6 +14,7 @@ function verifyDatabase(file, table, expected) {
   try {
     const check=db.prepare('PRAGMA quick_check(1)').get();
     if(Object.values(check)[0]!=='ok')throw new Error('Database integrity check failed.');
+    if(db.prepare('PRAGMA foreign_key_check').get())throw new Error('Broken database reference.');
     if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table))throw new Error('Expected table missing.');
     if(expected!==undefined&&db.prepare(`SELECT value FROM ${table} WHERE id=1`).get()?.value!==expected)throw new Error('Fixture row changed.');
   } finally {db.close();}
@@ -24,6 +25,7 @@ export async function restoreDrill({from, fixtures = false}) {
   const temp=path.resolve(tmpdir()), work=await mkdtemp(path.join(temp,'solace-restore-drill-'));
   try {
     if(from&&path.resolve(from)===path.resolve('.local'))throw new Error('Supply a backup directory.');
+    const started=performance.now();
     const reports=[];
     for(const [store,table] of Object.entries(stores)){
       const file=path.join(from??work,store+'.sqlite');
@@ -46,7 +48,7 @@ export async function restoreDrill({from, fixtures = false}) {
         reports.push({store,status:'unavailable_or_invalid'});
       }
     }
-    return {ok:reports.every(item=>item.status==='verified'),fixtures,stores:reports};
+    return {ok:reports.every(item=>item.status==='verified'),fixtures,elapsedMs:Math.round(performance.now()-started),stores:reports};
   }finally{
     if(path.dirname(path.resolve(work))!==temp||!/^solace-restore-drill-[\w-]+$/.test(path.basename(work)))throw new Error('Unexpected scratch directory.');
     await rm(work,{recursive:true,force:true});

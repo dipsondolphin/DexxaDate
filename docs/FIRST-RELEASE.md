@@ -1,5 +1,7 @@
 # DexxaDate first release
 
+The [next update roadmap](NEXT-UPDATE.md) orders launch work, daily member improvements and later features by dependency.
+
 Ship the mobile-first web app with the complete daily member journey. It uses the Solace name in the member interface.
 
 | Member journey | First-release scope |
