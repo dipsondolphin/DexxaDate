@@ -1,7 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 
-const usage = 'Usage: node scripts/check-core-release.mjs ORIGIN --stage local|lan|sandbox|production [--wait-seconds N]';
+const usage = 'Usage: node scripts/check-core-release.mjs ORIGIN --stage local|lan|sandbox|production [--wait-seconds N] [--member]';
 const providers = ['stripe','paystack','flutterwave'];
 const invalidSignature = 'Invalid webhook signature';
 
@@ -42,8 +42,9 @@ async function readText(response,limit) {
   }
 }
 
-export async function checkCoreRelease(input,stage,{fetcher=fetch}={}) {
+export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken}={}) {
   const url=checkOrigin(input,stage);
+  if(memberToken!==undefined && (stage!=='lan'||!memberToken.trim()))throw new Error('Member checks require a LAN origin and a test session.');
   const local=stage==='local';
   const lan=stage==='lan';
   const request=(path,options={},origin=url.origin)=>fetcher(origin+path,{
@@ -89,6 +90,18 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch}={}) {
     ['internal routes closed',()=>json('/api/auth/internal/session',404,value=>typeof value.error==='string')],
   ];
   if (lan) {
+    if(memberToken){
+      const options={headers:{Authorization:'Bearer '+memberToken}};
+      checks.push(['signed-in profile and inbox',async()=>{
+        let profileId;
+        const profileOK=await json('/api/profiles/me',200,profile=>{
+          profileId=profile?.id;
+          return typeof profileId==='string'&&profileId.length>0;
+        },options);
+        return profileOK&&json('/api/relationships/conversations',200,inbox=>
+          inbox.account===profileId&&Array.isArray(inbox.items),options);
+      }]);
+    }
     const unsigned={method:'POST',headers:{'Content-Type':'application/json'},body:'{}'};
     checks.push(['identity provider disabled',()=>json('/api/auth/identity/webhook',503,
       value=>value.error==='Identity webhook is not configured',unsigned)]);
@@ -118,16 +131,20 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch}={}) {
 
 async function main(args) {
   if (args.length===1&&args[0]==='--help') {console.log(usage);return 0;}
+  const member=args.at(-1)==='--member';
+  if(member)args=args.slice(0,-1);
   const [input,stageFlag,stage,waitFlag,wait]=args;
   if (stageFlag!=='--stage'||(args.length!==3&&(args.length!==5||waitFlag!=='--wait-seconds'||!/^[1-9]\d?$/.test(wait)))) {
     console.error(usage);
     return 2;
   }
   try {checkOrigin(input,stage);} catch {console.error(usage);return 2;}
+  const memberToken=member?process.env.DEXXADATE_QA_TOKEN:undefined;
+  if(member&&(stage!=='lan'||!memberToken?.trim())){console.error('Use --member with --stage lan and a QA session in DEXXADATE_QA_TOKEN.');return 2;}
   const deadline=Date.now()+Number(wait??0)*1000;
   let report;
   do {
-    report=await checkCoreRelease(input,stage);
+    report=await checkCoreRelease(input,stage,{memberToken});
     if (report.ok||Date.now()>=deadline) break;
     await delay(Math.min(5000,Math.max(0,deadline-Date.now())));
   } while (true);

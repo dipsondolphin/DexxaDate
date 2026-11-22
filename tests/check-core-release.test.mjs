@@ -2,6 +2,27 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {checkCoreRelease} from '../scripts/check-core-release.mjs';
 
+test('member check compares profile and inbox ownership and confines the session to the two LAN requests',async()=>{
+  const base=fixture({billingMode:'off',lan:true});
+  const url='https://192.168.100.68:8443';
+  let account='sample';
+  const paths=[];
+  const fetcher=async(target,options)=>{
+    if(!options.headers?.Authorization)return base.fetcher(target,options);
+    const parsed=new URL(target);
+    assert.equal(parsed.origin,url);
+    assert.equal(options.redirect,'manual');
+    paths.push(parsed.pathname);
+    return Response.json(parsed.pathname==='/api/profiles/me'?{id:'sample'}:{account,items:[]},{headers:{'Cache-Control':'no-store'}});
+  };
+  const options={fetcher,memberToken:'test-session'};
+  assert.equal((await checkCoreRelease(url,'lan',options)).ok,true);
+  assert.deepEqual(paths,['/api/profiles/me','/api/relationships/conversations']);
+  account='unrelated';
+  assert.equal((await checkCoreRelease(url,'lan',options)).ok,false);
+  await assert.rejects(checkCoreRelease(origin,'production',options),/LAN origin/);
+});
+
 const origin='https://members.dexxabyte.com';
 
 function fixture({build='core',billingMode='test',unsignedCheckout=401,lan=false}={}) {
