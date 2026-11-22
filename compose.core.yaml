@@ -1,0 +1,83 @@
+x-service-logging: &service-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+  web:
+    logging: *service-logging
+    ports: !reset []
+    networks: [edge, ingress]
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    build:
+      args:
+        SOLACE_RELEASE: core
+  gateway:
+    logging: *service-logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:4100/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  relationships:
+    logging: *service-logging
+    environment:
+      CALLS_MODE: "off"
+  hospitality:
+    logging: *service-logging
+    environment:
+      HOSPITALITY_BOOKING_MODE: "off"
+      HOSPITALITY_EVENTS_MODE: "off"
+  https-edge:
+    logging: *service-logging
+    image: caddy:2.11.9-alpine
+    environment:
+      SOLACE_HOST: ${SOLACE_HOST:?Set SOLACE_HOST in the core release environment file}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+      - tls-config:/config
+    networks: [ingress]
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on: [web]
+  auth:
+    logging: *service-logging
+  profiles:
+    logging: *service-logging
+  referrals:
+    logging: *service-logging
+  membership:
+    logging: *service-logging
+  global:
+    logging: *service-logging
+  privacy-erasure-worker:
+    logging: *service-logging
+  video-worker:
+    logging: *service-logging
+  privacy-export-worker:
+    logging: *service-logging
+  identity-worker:
+    logging: *service-logging
+  billing-worker:
+    logging: *service-logging
+  notification-worker:
+    logging: *service-logging
+  auth-mail-worker:
+    logging: *service-logging
+volumes:
+  tls-data:
+  tls-config:
+networks:
+  ingress:

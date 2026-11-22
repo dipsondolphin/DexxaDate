@@ -1,0 +1,4192 @@
+{
+  "updated": "2026-11-13",
+  "estimate": {
+    "complete": 50,
+    "remaining": 50,
+    "basis": "Provisional effort-weighted engineering estimate from inspected code, passing tests and build evidence across all 27 areas. Area scores and weights are engineering judgments; not a count of completed features, a security audit or launch approval.",
+    "previousUnrecalculated": 25,
+    "roundingStep": 5,
+    "uncertaintyPoints": 5,
+    "method": "Sum(weight × assessed area percent) / sum(weight); round to nearest 5 percentage points. Zero credit for mock-only or inactive provider-dependent functionality.",
+    "auditEvidence": {
+      "platformTestsPassed": 153,
+      "nativePolicyTestsPassed": 3,
+      "nativeTypecheckPassed": true,
+      "apkSha256": "d5feb7ea09428f166c2df0aa187e208bdca5ed5fa5cdf98f50639ea78bb219ec",
+      "apkVersion": "0.3.0",
+      "freshEmulatorRun": true
+    },
+    "rawScore": 47.91,
+    "totalWeight": 110
+  },
+  "aiLaunchPolicy": "Inactive unless explicitly enabled in a later phase.",
+  "areas": [
+    {
+      "id": 1,
+      "area": "Identity verification",
+      "status": "partial",
+      "baselineRemaining": "Government ID integration, verified age, selfie/face matching, liveness, deepfake detection, duplicate identities, education/profession verification, verification review and recovery.",
+      "latestNote": "Live attestation authority, provider adapter, consent, signed callbacks, worker/review and provider-cleanup code are implemented and tested with fictional data. The normal provider is off; real onboarding/activation and independent validation remain.",
+      "assessment": {
+        "weight": 8,
+        "percent": 10,
+        "evidence": [
+          "services/identity-store.mjs",
+          "services/identity.mjs",
+          "services/identity-provider.mjs",
+          "tests/identity-store.test.mjs",
+          "tests/identity-provider.test.mjs",
+          "tests/identity-integration.test.mjs",
+          "docs/IDENTITY-VERIFICATION.md"
+        ],
+        "rationale": "Credit covers independently functioning live-attestation authority, consent/data handling and revocation safeguards. No credit is awarded for real document/selfie processing while the provider is unactivated or for fictional verification results. Live activation/coverage, cross-document identity fraud, deepfake and education/profession verification remain."
+      }
+    },
+    {
+      "id": 2,
+      "area": "Profiles and media",
+      "status": "partial",
+      "baselineRemaining": "Real photo uploads, video profiles, voice introductions, secure media storage, processing/compression, upload moderation, media authenticity checks and full profile-strength scoring. Detailed text profiles already exist.",
+      "latestNote": "Web profiles support private reviewed voice introductions up to 30 seconds and galleries of three to ten approved, owner-shared photos. Production moderation, authenticity checks and delivery remain.",
+      "assessment": {
+        "weight": 6,
+        "percent": 85,
+        "evidence": [
+          "services/profile-domain.mjs",
+          "src/ProfileEditor.tsx",
+          "mobile/src/Account.tsx",
+          "tests/profile.test.mjs",
+          "services/profile-media.mjs",
+          "services/media-normalize.mjs",
+          "services/media-store.mjs",
+          "src/ProfilePhotos.tsx",
+          "tests/media-integration.test.mjs",
+          "docs/PRIVATE-PROFILE-PHOTOS.md",
+          "services/profile-video.mjs",
+          "services/video-normalize.mjs",
+          "services/media-originals.mjs",
+          "src/ProfileVideo.tsx",
+          "tests/video-integration.test.mjs",
+          "docs/VIDEO-INTRODUCTIONS.md",
+          "services/profile-voice.mjs",
+          "src/ProfileVoice.tsx",
+          "tests/profile-voice-integration.test.mjs",
+          "docs/PROFILE-VOICE-INTRODUCTIONS.md"
+        ],
+        "rationale": "Detailed text, photo and video handling, gallery limits and private reviewed voice introductions work locally. Production media delivery, automated authenticity checks, content screening and full profile-strength scoring remain."
+      }
+    },
+    {
+      "id": 3,
+      "area": "Women-led relationships",
+      "status": "partial",
+      "baselineRemaining": "Complete production discovery/connection interface, conversation continuation controls, progression stages, interaction pacing, women-only visibility controls and private dating circles. Core initiation rules already exist on the backend.",
+      "latestNote": "Phone-width web walkthrough verifies named member discovery, first interest, direct notification handoff, mutual acceptance and the first message. Staging identity and abuse validation remain.",
+      "assessment": {
+        "weight": 7,
+        "percent": 80,
+        "evidence": [
+          "services/domain.mjs",
+          "services/progression.mjs",
+          "src/ConnectionJourney.tsx",
+          "mobile/src/Connections.tsx",
+          "tests/discovery-progression.test.mjs",
+          "src/MemberConnections.tsx",
+          "docs/CONNECTION-JOURNEYS.md"
+        ],
+        "rationale": "Phone-width web walkthrough verifies named member discovery, first interest, direct notification handoff, mutual acceptance and the first message. Staging identity and abuse validation remain."
+      }
+    },
+    {
+      "id": 4,
+      "area": "Matching and compatibility",
+      "status": "partial",
+      "baselineRemaining": "Personality assessments, shared-values scoring, emotional and behavioural compatibility, communication styles, family compatibility, curated daily matches, compatibility reports and recommendation explanations.",
+      "latestNote": "A shared-answer report compares four explicitly shared categories on accepted verified connections. Curated matching, deeper assessments and AI remain.",
+      "assessment": {
+        "weight": 5,
+        "percent": 30,
+        "evidence": [
+          "services/discovery-domain.mjs",
+          "src/MemberDiscovery.tsx",
+          "mobile/src/MemberExplore.tsx",
+          "docs/MEMBER-WORKFLOWS.md"
+        ],
+        "rationale": "A shared-answer report compares four explicitly shared categories on accepted verified connections. Curated matching, deeper assessments and AI remain."
+      }
+    },
+    {
+      "id": 5,
+      "area": "Messaging and calls",
+      "status": "partial",
+      "baselineRemaining": "Production chat interface connected to real accounts, real-time delivery, typing indicators, read receipts, attachments, voice messages, transcription, secure voice/video calls, translation and conversation starters.",
+      "latestNote": "Private inbox catch-up reconciles uncertain sends without duplication. Temporary call interruption pauses media until fresh authority, and blocking clears connected clients. Staging relay, native parity, translation and production validation remain.",
+      "assessment": {
+        "weight": 6,
+        "percent": 85,
+        "evidence": [
+          "services/messaging.mjs",
+          "src/MemberInbox.tsx",
+          "mobile/src/Messages.tsx",
+          "tests/messaging-integration.test.mjs",
+          "services/realtime.mjs",
+          "src/useLiveInbox.ts",
+          "tests/realtime.test.mjs",
+          "tests/realtime-integration.test.mjs",
+          "docs/REALTIME-MESSAGING.md",
+          "services/calls.mjs",
+          "services/call-auth.mjs",
+          "services/call-domain.mjs",
+          "src/Calls.tsx",
+          "src/call-peer.ts",
+          "tests/call-domain.test.mjs",
+          "tests/call-integration.test.mjs",
+          "tests/call-media.test.mjs",
+          "docs/CONSENT-BASED-CALLS.md",
+          "services/voice-notes.mjs",
+          "services/voice-store.mjs",
+          "services/voice-normalize.mjs",
+          "src/VoiceMessages.tsx",
+          "tests/voice.test.mjs",
+          "tests/voice-integration.test.mjs",
+          "tests/voice-capture.test.mjs",
+          "docs/PRIVATE-VOICE-MESSAGES.md",
+          "services/chat-photos.mjs",
+          "services/chat-photo-store.mjs",
+          "src/ChatPhotos.tsx",
+          "tests/chat-photos.test.mjs",
+          "tests/chat-photos-integration.test.mjs",
+          "docs/PRIVATE-CONVERSATION-PHOTOS.md",
+          "docs/CONVERSATION-ORGANIZATION.md",
+          "tests/call-recovery.test.mjs"
+        ],
+        "rationale": "Private inbox catch-up reconciles uncertain sends without duplication. Temporary call interruption pauses media until fresh authority, and blocking clears connected clients. Staging relay, native parity, translation and production validation remain."
+      }
+    },
+    {
+      "id": 6,
+      "area": "Fraud prevention",
+      "status": "partial",
+      "baselineRemaining": "Romance-scam and financial-solicitation detection, duplicate accounts, fraud-ring analysis, suspicious behaviour, image reuse, bot detection, risk scoring and investigation workflows.",
+      "latestNote": "Member reports, document conflicts and separately consented offline network signals feed staff review. Automated scam and bot detection, provider activation and fraud-ring analysis remain.",
+      "assessment": {
+        "weight": 5,
+        "percent": 30,
+        "evidence": [
+          "services/fraud-review.mjs",
+          "src/FraudReview.tsx",
+          "tests/fraud-review-integration.test.mjs",
+          "tests/identity-integration.test.mjs",
+          "docs/FRAUD-REVIEW.md",
+          "docs/NETWORK-RISK.md"
+        ],
+        "rationale": "Member reports, document conflicts and separately consented offline network signals feed staff review. Automated scam and bot detection, provider activation and fraud-ring analysis remain."
+      }
+    },
+    {
+      "id": 7,
+      "area": "Device and location controls",
+      "status": "partial",
+      "baselineRemaining": "Device reputation, GPS validation, location mismatch checks, VPN/proxy/TOR risk checks, emulator/root/jailbreak detection, reverification and false-positive appeals.",
+      "latestNote": "Remembered browsers, consented coarse location storage and optional trusted-edge network review work in local fixtures. Live feeds, GPS validation, device attestation and reverification remain.",
+      "assessment": {
+        "weight": 3,
+        "percent": 35,
+        "evidence": [
+          "docs/TRUSTED-BROWSERS.md",
+          "services/trusted-devices.mjs",
+          "tests/trusted-devices-integration.test.mjs",
+          "docs/LOCATION-PRIVACY.md",
+          "services/location-privacy.mjs",
+          "tests/location-privacy-integration.test.mjs",
+          "docs/ANDROID-APP.md",
+          "docs/NETWORK-RISK.md"
+        ],
+        "rationale": "Remembered browsers, consented coarse location storage and optional trusted-edge network review work in local fixtures. Live feeds, GPS validation, device attestation and reverification remain."
+      }
+    },
+    {
+      "id": 8,
+      "area": "Content moderation",
+      "status": "partial",
+      "baselineRemaining": "Pre-publication image/video screening, nudity detection, OCR, voice/text moderation, URL scanning, evidence handling, content removal, sanctions, appeals and moderation staffing.",
+      "latestNote": "Manual media review plus actual warnings/suspensions/bans, private appeals and independent staff outcomes work locally. Automated/global screening, content takedown operations and production staffing remain.",
+      "assessment": {
+        "weight": 5,
+        "percent": 50,
+        "evidence": [
+          "docs/OPERATIONS-STATUS.md",
+          "services/profile-media.mjs",
+          "src/MediaReview.tsx",
+          "tests/media-integration.test.mjs",
+          "services/moderation.mjs",
+          "services/moderation-store.mjs",
+          "tests/moderation-integration.test.mjs",
+          "tests/moderation-store.test.mjs",
+          "docs/MODERATION-ENFORCEMENT.md"
+        ],
+        "rationale": "Private pre-sharing manual media review and report-backed account enforcement/appeals work, with live revocation, protected privacy access and independent fresh-MFA decisions. Automated screening, evidence operations, regional policy and staffed production moderation remain."
+      }
+    },
+    {
+      "id": 9,
+      "area": "Emergency and date safety",
+      "status": "partial",
+      "baselineRemaining": "Trusted contacts, safe-date check-ins, consent-based location sharing, silent SOS, overdue check-in escalation, verified venue recommendations and actual response integrations.",
+      "latestNote": "Private date plans and check-ins include published venue search and current open times. Live location, emergency dispatch and production response remain.",
+      "assessment": {
+        "weight": 3,
+        "percent": 40,
+        "evidence": [
+          "services/date-safety.mjs",
+          "services/date-safety-store.mjs",
+          "tests/date-safety-integration.test.mjs",
+          "docs/DATE-SAFETY.md",
+          "docs/MEMBER-WORKFLOWS.md"
+        ],
+        "rationale": "Private date plans and check-ins include published venue search and current open times. Live location, emergency dispatch and production response remain."
+      }
+    },
+    {
+      "id": 10,
+      "area": "Advanced administration",
+      "status": "partial",
+      "baselineRemaining": "Regional/scoped permissions, member enforcement, suspensions/bans, supervisor workflows, appeals, compliance console, fraud/security dashboards, case search and pagination, analytics, maps and external audit retention. Basic staff queues and assignment already work.",
+      "latestNote": "Authenticated staff can review partner listings and network flags with scoped queues and recorded outcomes. Regional roles, larger-scale operations and consolidated dashboards remain.",
+      "assessment": {
+        "weight": 4,
+        "percent": 55,
+        "evidence": [
+          "services/operations.mjs",
+          "src/Operations.tsx",
+          "tests/operations-integration.test.mjs",
+          "src/Moderation.tsx",
+          "docs/MODERATION-ENFORCEMENT.md",
+          "docs/PARTNER-LISTING-REVIEW.md"
+        ],
+        "rationale": "Authenticated staff can review partner listings and network flags with scoped queues and recorded outcomes. Regional roles, larger-scale operations and consolidated dashboards remain."
+      }
+    },
+    {
+      "id": 11,
+      "area": "Support operations",
+      "status": "partial",
+      "baselineRemaining": "Staff availability, response targets, ticket routing, multi-message support conversations, attachments, escalation policies, knowledge base and live support integrations.",
+      "latestNote": "Private threaded replies, searchable queues, cursor paging and a self-service help center work. Attachments, staffing, external delivery and response targets remain.",
+      "assessment": {
+        "weight": 3,
+        "percent": 75,
+        "evidence": [
+          "services/operations.mjs",
+          "src/Operations.tsx",
+          "mobile/src/AccountFeatures.tsx",
+          "docs/SUPPORT-THREADS.md"
+        ],
+        "rationale": "Private threaded replies, searchable queues, cursor paging and a self-service help center work. Attachments, staffing, external delivery and response targets remain."
+      }
+    },
+    {
+      "id": 12,
+      "area": "Notifications",
+      "status": "partial",
+      "baselineRemaining": "Browser/native push, live email activation, SMS, delivery preferences, retries/monitoring, bounce handling and operational alerts. In-app notifications and local authentication-email previews already work.",
+      "latestNote": "The private notification bell, preferences and local delivery work. Interrupted jobs reconcile recorded receipts and retain provider retry delays. Live email, bounce processing and push remain.",
+      "assessment": {
+        "weight": 3,
+        "percent": 70,
+        "evidence": [
+          "services/operations.mjs",
+          "src/Notifications.tsx",
+          "mobile/src/AccountFeatures.tsx",
+          "services/mail-outbox.mjs",
+          "services/notification-store.mjs",
+          "services/notification-delivery.mjs",
+          "services/notification-mail-store.mjs",
+          "services/notification-broker.mjs",
+          "src/NotificationDelivery.tsx",
+          "tests/notification-delivery.test.mjs",
+          "tests/notification-integration.test.mjs",
+          "docs/NOTIFICATION-DELIVERY.md",
+          "docs/MEMBER-WORKFLOWS.md"
+        ],
+        "rationale": "Private counts, category preferences, consent, scoped reads, local previews and durable recovery work. Live delivery verification, bounce handling, SMS and browser/native push remain."
+      }
+    },
+    {
+      "id": 13,
+      "area": "Payments and subscriptions",
+      "status": "partial",
+      "baselineRemaining": "Live Stripe/Paystack/Flutterwave checkout, signed webhooks, subscription renewals, upgrades/downgrades, cancellation, failed-payment handling, receipts, refunds, reconciliation and mobile-store billing review.",
+      "latestNote": "Members have private receipts and confirmed paid-through dates. Staff can find holds by checkout reference and admins can export audited payment records. Merchant sandbox, settlement matching, refunds and plan changes remain.",
+      "assessment": {
+        "weight": 5,
+        "percent": 40,
+        "evidence": [
+          "services/membership.mjs",
+          "services/membership-domain.mjs",
+          "tests/membership-integration.test.mjs",
+          "services/billing.mjs",
+          "services/billing-auth.mjs",
+          "services/billing-providers.mjs",
+          "services/billing-store.mjs",
+          "tests/billing.test.mjs",
+          "tests/billing-integration.test.mjs",
+          "src/Billing.tsx",
+          "docs/PAYMENTS-AND-BILLING.md",
+          "docs/DAILY-MEMBER-PRIORITIES.md",
+          "services/billing-reconciliation.mjs",
+          "src/BillingReconciliation.tsx"
+        ],
+        "rationale": "Local checkout and renewals, private receipts and staff reconciliation work against fictional provider responses. Merchant sandbox validation, settlement matching, refund actions and plan changes remain."
+      }
+    },
+    {
+      "id": 14,
+      "area": "Paid feature fulfilment",
+      "status": "partial",
+      "baselineRemaining": "Real boosts, priority placement, premium visibility, paid circles, feature purchases, eligible trust discounts, country/pilot pricing policies and enforcement of every purchased benefit. Existing prices and checkout quotes do not collect money.",
+      "latestNote": "Paid plans have private named searches and existing quota/filter entitlements. Boosts, travel mode, incognito discovery and other paid benefits remain.",
+      "assessment": {
+        "weight": 2,
+        "percent": 35,
+        "evidence": [
+          "shared/membership-catalog.json",
+          "services/gateway.mjs",
+          "services/membership-domain.mjs",
+          "docs/SAVED-SEARCHES.md"
+        ],
+        "rationale": "Paid plans have private named searches and existing quota/filter entitlements. Boosts, travel mode, incognito discovery and other paid benefits remain."
+      }
+    },
+    {
+      "id": 15,
+      "area": "Referral rewards",
+      "status": "partial",
+      "baselineRemaining": "Credit redemption, eligible rewards, anti-abuse checks, duplicate/self-referral prevention, reward terms, reversals and reporting. The one-time 80%-profile-completion award already works as a noncash pilot ledger.",
+      "latestNote": "Attribution and 80% awards are durable. Staff can hold and release rewards and admins can reverse once with fresh MFA. Duplicate-identity validation and redemption remain.",
+      "assessment": {
+        "weight": 3,
+        "percent": 75,
+        "evidence": [
+          "services/referrals.mjs",
+          "src/AccountReferrals.tsx",
+          "mobile/src/AccountFeatures.tsx",
+          "tests/referrals.test.mjs",
+          "docs/MEMBER-WORKFLOWS.md",
+          "docs/PROFILES-AND-REFERRALS.md",
+          "services/referral-review.mjs",
+          "src/ReferralRewardReview.tsx",
+          "tests/erasure-integration.test.mjs"
+        ],
+        "rationale": "The local service preserves one award at 80%, supports audited holds and reversals, and displays credit changes privately. Duplicate-identity validation, reward terms and redemption remain."
+      }
+    },
+    {
+      "id": 16,
+      "area": "Hospitality marketplace",
+      "status": "partial",
+      "baselineRemaining": "Business verification and approval, published listings, real supplier inventory, live availability, genuine booking confirmation, cancellations/refunds, partner subscriptions, commissions, settlement and partner analytics. Existing venues/reservations are demonstrations.",
+      "latestNote": "Reviewed partner listings can publish. Partner-controlled inventory and confirmations work behind an activation switch, with private cancellation and no online payment. Partner subscriptions, production operation and supplier integrations remain.",
+      "assessment": {
+        "weight": 4,
+        "percent": 45,
+        "evidence": [
+          "services/hospitality.mjs",
+          "src/Places.tsx",
+          "mobile/src/Places.tsx",
+          "tests/hospitality.test.mjs",
+          "docs/RESERVATION-INVENTORY.md"
+        ],
+        "rationale": "Reviewed partner listings can publish. Partner-controlled inventory and confirmations work behind an activation switch, with private cancellation and no online payment. Partner subscriptions, production operation and supplier integrations remain."
+      }
+    },
+    {
+      "id": 17,
+      "area": "Community and events",
+      "status": "planned",
+      "baselineRemaining": "Real stories, community rooms, discussions, event organizers, verified events, ticketing, speed dating, webinars, coaching and relationship-learning content.",
+      "latestNote": "An opt-in pilot supports free venue-hosted events and verified member registration. Community rooms, group discussion and staffed event operations remain.",
+      "assessment": {
+        "weight": 2,
+        "percent": 20,
+        "evidence": [
+          "src/main.tsx",
+          "src/data.ts",
+          "docs/MEMBER-WORKFLOWS.md"
+        ],
+        "rationale": "An opt-in pilot supports free venue-hosted events and verified member registration. Community rooms, group discussion and staffed event operations remain."
+      }
+    },
+    {
+      "id": 18,
+      "area": "Additional relationship experiences",
+      "status": "planned",
+      "baselineRemaining": "Travel mode, invitation-only elite circles, faith/professional experiences, relationship timelines and deeper goal/family assessments.",
+      "latestNote": "Outstanding against the enterprise specification.",
+      "assessment": {
+        "weight": 2,
+        "percent": 0,
+        "evidence": [
+          "docs/REMAINING-WORK.md"
+        ],
+        "rationale": "No delivered travel mode, elite-circle service or deeper family/goal-assessment engine. General profile goals are counted with profiles."
+      }
+    },
+    {
+      "id": 19,
+      "area": "International readiness",
+      "status": "partial",
+      "baselineRemaining": "Complete translations beyond common interface labels, language review, translated moderation/support, comprehensive RTL/accessibility testing, regional policies and production pricing/FX handling. Country/currency display is already present.",
+      "latestNote": "English fallback, right-to-left locale mapping, USD-only pricing and invalid cached-rate fallback are covered. Translation coverage and production currency operations remain.",
+      "assessment": {
+        "weight": 4,
+        "percent": 50,
+        "evidence": [
+          "shared/locales.json",
+          "shared/regions.json",
+          "shared/translations.json",
+          "services/fx-domain.mjs",
+          "tests/global.test.mjs",
+          "docs/INTERNATIONAL-READINESS.md"
+        ],
+        "rationale": "English fallback, right-to-left locale mapping, USD-only pricing and invalid cached-rate fallback are covered. Translation coverage and production currency operations remain."
+      }
+    },
+    {
+      "id": 20,
+      "area": "Native mobile applications",
+      "status": "in_progress",
+      "baselineRemaining": "Android and iOS apps, native navigation/animations, camera verification, GPS, biometric login, push notifications, deep links, device testing and app-store releases. The current mobile-first web app is not a native app.",
+      "latestNote": "Android 0.3.0 adds inbox organization and partner listing labels. ARM64/x86_64 preview compiled and launched on an API 37 x86_64 emulator. Store signing, wider native parity and physical-device benchmarks remain.",
+      "assessment": {
+        "weight": 7,
+        "percent": 55,
+        "evidence": [
+          "mobile/App.tsx",
+          "mobile/src/session.tsx",
+          "mobile/plugins/withSolaceAndroid.js",
+          "mobile/artifacts/build-info.json",
+          "mobile/src/Messages.tsx"
+        ],
+        "rationale": "Android 0.3.0 adds inbox organization and partner listing labels. ARM64/x86_64 preview compiled and launched on an API 37 x86_64 emulator. Store signing, wider native parity and physical-device benchmarks remain."
+      }
+    },
+    {
+      "id": 21,
+      "area": "Further account security",
+      "status": "partial",
+      "baselineRemaining": "Passkeys/security keys, sensitive-action step-up, adaptive password-login throttling, factor-loss recovery, key rotation/KMS, production session policies and independent security assessment. Sessions, authenticator MFA and local recovery flows already work.",
+      "latestNote": "Revocable sessions, adaptive password throttling, MFA and recovery retries work locally. Live recovery email, passkeys, production keys and independent assessment remain.",
+      "assessment": {
+        "weight": 5,
+        "percent": 70,
+        "evidence": [
+          "services/auth.mjs",
+          "services/mfa.mjs",
+          "services/account-email.mjs",
+          "mobile/src/session.tsx",
+          "tests/sessions-integration.test.mjs",
+          "tests/mfa-integration.test.mjs",
+          "services/identity-store.mjs",
+          "services/account-availability.mjs",
+          "tests/identity-store.test.mjs",
+          "services/login-throttle.mjs",
+          "tests/email-integration.test.mjs"
+        ],
+        "rationale": "Revocable sessions, per-address cooldowns, MFA, safe recovery retries and encrypted local mail work. Passkeys, sensitive-action step-up, production keys and session policy, live delivery and assessment remain."
+      }
+    },
+    {
+      "id": 22,
+      "area": "Privacy and compliance",
+      "status": "partial",
+      "baselineRemaining": "Consent records, data export/deletion, retention policies, data minimization, residency controls, legal holds, privacy/legal review and evidence for GDPR/NIST/ISO alignment.",
+      "latestNote": "New private support, discovery and venue records join export and account erasure. Production retention, residency and compliance assurance remain.",
+      "assessment": {
+        "weight": 4,
+        "percent": 50,
+        "evidence": [
+          "services/profile-domain.mjs",
+          "services/profiles.mjs",
+          "mobile/src/session.tsx",
+          "services/account-privacy.mjs",
+          "services/privacy-export.mjs",
+          "src/AccountPrivacy.tsx",
+          "tests/privacy-integration.test.mjs",
+          "services/erasure-coordinator.mjs",
+          "services/erasure-domain.mjs",
+          "services/erasure-fence.mjs",
+          "tests/erasure-integration.test.mjs",
+          "docs/ACCOUNT-ERASURE.md",
+          "services/export-coordinator.mjs",
+          "services/export-snapshot.mjs",
+          "tests/export-integration.test.mjs",
+          "docs/PERSONAL-DATA-EXPORTS.md",
+          "services/media-originals.mjs",
+          "tests/video.test.mjs",
+          "docs/RESTORE-DRILL.md"
+        ],
+        "rationale": "New private support, discovery and venue records join export and account erasure. Production retention, residency and compliance assurance remain."
+      }
+    },
+    {
+      "id": 23,
+      "area": "Production infrastructure",
+      "status": "planned",
+      "baselineRemaining": "Production database migration, optimized queries/indexes, Redis, durable queues, CDN/media delivery, WAF/DDoS controls, monitoring, alerts, backups, restore drills, failover, load testing and deployment hardening.",
+      "latestNote": "Local worker freshness and service health diagnostics and a fictional SQLite restore drill work. Production alerting, recovery, infrastructure and load testing remain.",
+      "assessment": {
+        "weight": 6,
+        "percent": 25,
+        "evidence": [
+          "compose.yaml",
+          "services/runtime.mjs",
+          "server.mjs",
+          "docs/ARCHITECTURE.md",
+          "docs/PREVIEW-HEALTH.md"
+        ],
+        "rationale": "Local worker freshness and service health diagnostics and a fictional SQLite restore drill work. Production alerting, recovery, infrastructure and load testing remain."
+      }
+    },
+    {
+      "id": 24,
+      "area": "Installation and release",
+      "status": "partial",
+      "baselineRemaining": "Complete Ubuntu setup, SSL/firewall automation, service supervision, secrets provisioning, migrations, rollback, CI/CD and a verified one-command deployment. The existing installer only starts the Docker pilot.",
+      "latestNote": "Web preview release checks and a credential-redacting preflight cover seven provider integrations. Staging deployment, recovery rehearsal, live activation and release testing remain.",
+      "assessment": {
+        "weight": 2,
+        "percent": 30,
+        "evidence": [
+          "ops/install.sh",
+          "mobile/scripts/build-preview.ps1",
+          "docs/WEB-RELEASE-CHECKS.md",
+          "docs/PROVIDER-PREFLIGHT.md",
+          "tests/provider-preflight.test.mjs"
+        ],
+        "rationale": "Web preview checks and a provider configuration preflight cover seven integrations. Compose wiring was tested with a resolved-model fixture. Staging deployment, public TLS, recovery and live provider activation remain."
+      }
+    },
+    {
+      "id": 25,
+      "area": "Design system and documentation",
+      "status": "partial",
+      "baselineRemaining": "Complete Figma library, tokens, reusable components, remaining mobile/web/admin screens, prototype flows, motion specifications, full API/operational documentation and accessibility review.",
+      "latestNote": "Web/native design foundations and documentation exist; complete Figma, product coverage and accessibility review remain.",
+      "assessment": {
+        "weight": 3,
+        "percent": 40,
+        "evidence": [
+          "src/style.css",
+          "mobile/src/ui.tsx",
+          "docs/API.md",
+          "docs/ANDROID-APP.md"
+        ],
+        "rationale": "Web/native design foundations, reusable controls, API/setup and motion documentation exist. Complete Figma library, all specified screens and accessibility sign-off remain."
+      }
+    },
+    {
+      "id": 26,
+      "area": "Dexxa ecosystem integrations",
+      "status": "planned",
+      "baselineRemaining": "Actual DexxaID, DexxaPay, DexxaNotify, DexxaAI, DexxaAnalytics and DexxaCompliance connections, shared contracts, authentication, fraud intelligence and cross-platform enforcement.",
+      "latestNote": "Outstanding against the enterprise specification.",
+      "assessment": {
+        "weight": 2,
+        "percent": 0,
+        "evidence": [
+          "docs/REMAINING-WORK.md"
+        ],
+        "rationale": "No actual DexxaID/Pay/Notify/AI/Analytics/Compliance integration. Planned adapters and names earn no delivery credit."
+      }
+    },
+    {
+      "id": 27,
+      "area": "Launch operations",
+      "status": "planned",
+      "baselineRemaining": "Staff onboarding/training, moderation coverage, incident response, customer support, provider agreements, release testing and a controlled launch.",
+      "latestNote": "Outstanding against the enterprise specification.",
+      "assessment": {
+        "weight": 1,
+        "percent": 0,
+        "evidence": [
+          "docs/REMAINING-WORK.md"
+        ],
+        "rationale": "No controlled public launch, staffed service coverage, provider agreements, incident drills or operational acceptance."
+      }
+    }
+  ],
+  "deliveryPriority": {
+    "requested": "Finish payments and core daily member flows first. Move dependencies forward when needed and finish Android after the major backend and web work.",
+    "android": "local_candidate_verified_after_major_backend_and_web_batch",
+    "next": [
+      "Core member release staging with real recovery email, identity and merchant sandboxes",
+      "Public release checks for women-led discovery, private messages, paid access and basic moderation",
+      "Support, emergency and community in later releases",
+      "Android parity, physical-device profiling and production signing"
+    ],
+    "method": "Independent modules can run in parallel, with Android following major backend and web work.",
+    "lastCompletedModule": "private-profile-voice-introductions",
+    "nextModule": "core-member-release-staging"
+  },
+  "deliveryModules": [
+    {
+      "id": "account-owned-active-store-erasure",
+      "name": "Account-owned active-store erasure",
+      "scope": "Current six account stores, with preserved third-party authored records and a minimal technical resurrection denylist. Not full platform/privacy compliance or physical backup destruction.",
+      "status": "complete",
+      "criteria": [
+        {
+          "id": "member_request",
+          "label": "Owner intent, fresh authentication and immediate access disable",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs",
+            "tests/privacy-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "cancellation",
+          "label": "Cancellation before removal, with queued-work cancellation",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "staff_authority",
+          "label": "Global Admin authority and authenticator-confirmed session",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "approval_safeguards",
+          "label": "Fresh password/TOTP, version, note and explicit permanent confirmation",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "retention_holds",
+          "label": "Holds persist across cancellation and re-request",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "preflight",
+          "label": "Safety and active-reservation blockers",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "permits",
+          "label": "Current service permit, no public service bypass",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "durability",
+          "label": "Concurrent leases, restart, expired leases and replay recovery",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "retries",
+          "label": "Bounded retries and authorized manual recovery",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "completion_receipts",
+          "label": "Six validated store receipts and auth removed last",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "resurrection_fences",
+          "label": "Late-write denial in all six account stores",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "peer_records",
+          "label": "Preservation of other members’ messages, credits and history",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "delivery",
+          "label": "Staff web layouts, actual worker CLI and local heartbeat",
+          "passed": true,
+          "evidence": [
+            "src/ErasureReview.tsx",
+            "docs/account-erasure-preview.jpg",
+            "scripts/erasure-worker.mjs",
+            "scripts/start-local.mjs"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/ACCOUNT-ERASURE.md",
+      "nextModule": "large-asynchronous-personal-data-exports",
+      "completion": {
+        "passed": 13,
+        "total": 13,
+        "percent": 100
+      }
+    },
+    {
+      "id": "large-asynchronous-personal-data-exports",
+      "name": "Background personal-data exports",
+      "scope": "Private, bounded exports of account-owned records in the six current stores. Consistent within each store; not a global atomic snapshot or full legal subject-access process.",
+      "status": "implementation_complete",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "ownership",
+          "label": "Owner-only actions and public service-token rejection",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "fresh_proof",
+          "label": "Fresh password/MFA and code replay rejection",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "paging",
+          "label": "More than 1000 rows with immutable per-store snapshots",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "encryption",
+          "label": "Job-bound authenticated encrypted pages and key envelopes",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "durability",
+          "label": "Concurrent leases, restart and expired-lease recovery",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "retries",
+          "label": "Outage backoff, bounded attempts and confirmed retry",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "complete_file",
+          "label": "Six-store manifest and private streaming through both proxies",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "integrity",
+          "label": "Corruption rejected before any download",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "lifecycle",
+          "label": "Expiry, cancellation, credential rotation and request limits",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "resource_limits",
+          "label": "Bounded pages, records, storage and oversized-capture rollback",
+          "passed": true,
+          "evidence": [
+            "tests/export-integration.test.mjs",
+            "tests/export-snapshot.test.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Six-store export cleanup and resurrection fences",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "delivery",
+          "label": "Actual worker CLI, phone/desktop layouts and browser download",
+          "passed": true,
+          "evidence": [
+            "src/DataExports.tsx",
+            "docs/personal-data-export-mobile.jpg",
+            "docs/personal-data-export-desktop.jpg",
+            "scripts/export-worker.mjs"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/PERSONAL-DATA-EXPORTS.md",
+      "nextModule": "private-profile-media-storage-and-access",
+      "completion": {
+        "passed": 12,
+        "total": 12,
+        "percent": 100
+      }
+    },
+    {
+      "id": "private-profile-media-storage-and-access",
+      "name": "Private profile photos",
+      "scope": "Bounded normalized photos, encrypted storage, manual review and authenticated owner-controlled sharing in the local pilot. Video/voice, automated moderation and production media operations remain separate.",
+      "status": "implementation_complete",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "transport",
+          "label": "Bounded uploads through web, gateway and profile service",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "normalization",
+          "label": "Still-image checks, orientation, metadata removal and output limits",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "encryption",
+          "label": "Account-bound encrypted chunks and integrity checks",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "owner_controls",
+          "label": "Six-photo/hourly limits, safe retries, reorder and removal",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "publishing",
+          "label": "Quarantine, approval and explicit verified-owner sharing",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "staff_review",
+          "label": "Fresh role/MFA session, no self-review, versions and audit",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "access",
+          "label": "Private content, block/hide checks and accepted connections",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "withdrawal",
+          "label": "Approval withdrawal removes member access",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "exports",
+          "label": "Multi-chunk own-image exports through both workflows",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Media cleanup, reviewer anonymization and resurrection fences",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "recovery",
+          "label": "Restart, missing keys, corruption and authority outage behavior",
+          "passed": true,
+          "evidence": [
+            "tests/media.test.mjs",
+            "tests/media-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "web_delivery",
+          "label": "Desktop/phone gallery, actual upload and staff review",
+          "passed": true,
+          "evidence": [
+            "docs/profile-photos-mobile.jpg",
+            "docs/profile-photos-desktop.jpg",
+            "docs/profile-photo-review.jpg",
+            "docs/profile-photo-review-mobile.jpg"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/PRIVATE-PROFILE-PHOTOS.md",
+      "nextModule": "video-introductions-30-seconds-2mb",
+      "completion": {
+        "passed": 12,
+        "total": 12,
+        "percent": 100
+      }
+    },
+    {
+      "id": "video-introductions-30-seconds-2mb",
+      "name": "Video introductions and original-file cleanup",
+      "scope": "Bounded 30-second/480p/2 MB video processing, private review/playback/sharing, and 90-day original cleanup in the local pilot. Not production codec isolation, global delivery or full legal retention sign-off.",
+      "status": "implementation_complete",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "source_bounds",
+          "label": "Bounded source bytes, type, duration, pixel/track/frame-rate checks",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "encoded_output",
+          "label": "Real 30-second encoding obeys 2 MB / 480p / 24 fps / codec limits",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "normalization",
+          "label": "Landscape, portrait, WebM, optional audio and metadata normalization",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "encryption",
+          "label": "Encrypted staging, normalized clips and retained originals",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "durability",
+          "label": "Persistent exclusive leases, concurrent calls and restart recovery",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "recovery",
+          "label": "Retries, tool outages, rate limits, cancellation and expiry",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "moderation",
+          "label": "Private staff review and explicit verified-owner sharing",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "playback",
+          "label": "Authenticated range playback and current safety checks",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "retention",
+          "label": "90-day originals without deleting optimized copies",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "scratch",
+          "label": "Completion/error/cancellation scratch cleanup",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "export",
+          "label": "Own MP4 and original reconstruction in private exports",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "New media records cleared by erasure and protected by fences",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "web",
+          "label": "Queued processing, native playback, review/sharing and mobile layout",
+          "passed": true,
+          "evidence": [
+            "docs/video-queued.jpg",
+            "docs/video-introduction-mobile.jpg",
+            "docs/video-private-playback.jpg",
+            "docs/video-review-desktop.jpg",
+            "docs/video-original-retention-mobile.jpg"
+          ]
+        },
+        {
+          "id": "delivery",
+          "label": "Actual worker CLI, verified local codec tools and full regression/build checks",
+          "passed": true,
+          "evidence": [
+            "tests/video.test.mjs",
+            "tests/video-integration.test.mjs"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/VIDEO-INTRODUCTIONS.md",
+      "nextModule": "moderation-enforcement-and-appeals",
+      "completion": {
+        "passed": 14,
+        "total": 14,
+        "percent": 100
+      }
+    },
+    {
+      "id": "moderation-enforcement-and-appeals",
+      "name": "Account enforcement and independent appeals",
+      "scope": "Report-backed, manually reviewed account warnings/suspensions/bans, private appeals and protected privacy access in the local backend/web pilot. Automated content analysis, production staffing, regional governance and full compliance remain outside this module.",
+      "status": "implementation_complete",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "decisions",
+          "label": "Report-bound warnings, timed suspensions and bans with policy explanations",
+          "passed": true,
+          "evidence": [
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "roles",
+          "label": "Live staff role boundaries, staff-target/self exclusions and fresh password/TOTP",
+          "passed": true,
+          "evidence": [
+            "services/moderation.mjs",
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "revocation",
+          "label": "Atomic revocation across domain services and invalidation of prior login authority",
+          "passed": true,
+          "evidence": [
+            "services/auth-store.mjs",
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "discovery_media",
+          "label": "Restricted profiles and actually shared photo bytes stop being delivered",
+          "passed": true,
+          "evidence": [
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "interactions",
+          "label": "Recipient checks stop new messages and progression while preserving reporting",
+          "passed": true,
+          "evidence": [
+            "services/account-availability.mjs",
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "deadlines",
+          "label": "Worker-independent deadlines and no revival of revoked sessions",
+          "passed": true,
+          "evidence": [
+            "tests/moderation-store.test.mjs",
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "portal",
+          "label": "Owner-only credential/MFA portal with hashed tokens, expiry and attempt limits",
+          "passed": true,
+          "evidence": [
+            "services/moderation.mjs",
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "member_privacy",
+          "label": "Private member-visible explanations, notices and paged decision history",
+          "passed": true,
+          "evidence": [
+            "services/moderation.mjs",
+            "docs/account-appeal-outcome-mobile.jpg"
+          ]
+        },
+        {
+          "id": "appeal_retries",
+          "label": "One appeal per decision, identical safe retries and conflicting retry rejection",
+          "passed": true,
+          "evidence": [
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "independent_review",
+          "label": "Independent fresh-MFA grant/deny/lift with version conflict checks",
+          "passed": true,
+          "evidence": [
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "audit",
+          "label": "Atomic decision/appeal notices and staff-only case audit history",
+          "passed": true,
+          "evidence": [
+            "services/moderation.mjs",
+            "src/Moderation.tsx"
+          ]
+        },
+        {
+          "id": "privacy_access",
+          "label": "Live-validated privacy-only sessions never grant ordinary member/staff access",
+          "passed": true,
+          "evidence": [
+            "tests/moderation-store.test.mjs",
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "exports",
+          "label": "Own decision and appeal data exported without internal notes or reporter identities",
+          "passed": true,
+          "evidence": [
+            "services/privacy-export.mjs",
+            "tests/moderation-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Owned moderation cleanup, pending-appeal safety check and resurrection fences",
+          "passed": true,
+          "evidence": [
+            "services/erasure-coordinator.mjs",
+            "tests/erasure-integration.test.mjs",
+            "tests/moderation-store.test.mjs"
+          ]
+        },
+        {
+          "id": "mobile",
+          "label": "Browser appeal submission/review/outcome and responsive phone screens verified",
+          "passed": true,
+          "evidence": [
+            "docs/account-appeals-mobile.jpg",
+            "docs/account-appeal-outcome-mobile.jpg",
+            "docs/account-decision-desktop.jpg",
+            "docs/moderation-staff-mobile.jpg"
+          ]
+        },
+        {
+          "id": "verification",
+          "label": "All 52 regression tests plus expanded moderation checks and production build pass",
+          "passed": true,
+          "evidence": [
+            "tests/moderation-integration.test.mjs",
+            "docs/MODERATION-ENFORCEMENT.md"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/MODERATION-ENFORCEMENT.md",
+      "nextModule": "identity-verification-integration",
+      "completion": {
+        "passed": 16,
+        "total": 16,
+        "percent": 100
+      }
+    },
+    {
+      "id": "identity-verification-integration",
+      "name": "Identity authority and hosted-provider integration code",
+      "scope": "Local backend/web code, safety/privacy authority and fictional-provider acceptance QA. Actual provider onboarding, real credential activation and independent live verification are separate and still pending.",
+      "status": "implementation_complete_activation_pending",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "configuration",
+          "label": "Dedicated mode-matched keys, HTTPS origin, country scope and explicit live activation gates",
+          "passed": true,
+          "evidence": [
+            "tests/identity-provider.test.mjs"
+          ]
+        },
+        {
+          "id": "consent",
+          "label": "Password/MFA proof, consent notice version and bounded owner-only attempts",
+          "passed": true,
+          "evidence": [
+            "services/identity.mjs",
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "provider_contract",
+          "label": "Pinned provider API, bounded requests and safe hosted-link validation",
+          "passed": true,
+          "evidence": [
+            "services/identity-provider.mjs",
+            "tests/identity-provider.test.mjs"
+          ]
+        },
+        {
+          "id": "webhooks",
+          "label": "Exact raw bytes/signatures through both proxies, freshness, binding and replay handling",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs",
+            "tests/identity-provider.test.mjs"
+          ]
+        },
+        {
+          "id": "trusted_result",
+          "label": "Provider retrieval and session/account/report/mode binding before decision",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "adult_document",
+          "label": "Live camera/selfie, adult age, required details and expiry checks",
+          "passed": true,
+          "evidence": [
+            "tests/identity-provider.test.mjs"
+          ]
+        },
+        {
+          "id": "duplicate_document",
+          "label": "Secret-protected fingerprints reject same-document reuse across accounts",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "sandbox",
+          "label": "Test outcomes and raw flags/token claims never create verified authority",
+          "passed": true,
+          "evidence": [
+            "tests/identity-store.test.mjs",
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "access",
+          "label": "Live evidence and deadlines apply to discovery/media and both messaging participants",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "revocation",
+          "label": "Fresh sign-in after approval/revocation; changed pending credentials cannot approve",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "age_enforcement",
+          "label": "Trusted live underage result restricts access and retains appeal/privacy portal",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "staff",
+          "label": "Role/fresh-MFA-protected queue, recheck and reverification without manual badge approval",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs",
+            "src/IdentityVerification.tsx"
+          ]
+        },
+        {
+          "id": "worker",
+          "label": "Durable leases, idempotent creation, bounded retries and health heartbeat",
+          "passed": true,
+          "evidence": [
+            "services/identity.mjs",
+            "scripts/identity-worker.mjs"
+          ]
+        },
+        {
+          "id": "provider_cleanup",
+          "label": "Withdrawal and final auth erasure wait for confirmed provider cleanup",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "holds",
+          "label": "Reviewed retention hold prevents new provider-redaction requests",
+          "passed": true,
+          "evidence": [
+            "tests/identity-integration.test.mjs",
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "data_minimization",
+          "label": "Minimal exports, erased owned identity records and resurrection fences",
+          "passed": true,
+          "evidence": [
+            "services/privacy-export.mjs",
+            "tests/identity-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "browser",
+          "label": "Phone consent/queue/handoff/test-result/return/disabled-state workflows verified",
+          "passed": true,
+          "evidence": [
+            "docs/identity-handoff-mobile.jpg",
+            "docs/identity-test-result-mobile.jpg",
+            "docs/identity-activation-pending-mobile.jpg",
+            "docs/identity-verification-desktop.jpg"
+          ]
+        },
+        {
+          "id": "deployment",
+          "label": "Auth-only provider secrets, persistent fingerprint key and separate worker configuration",
+          "passed": true,
+          "evidence": [
+            "scripts/start-local.mjs",
+            "compose.yaml",
+            "ops/identity.env.example"
+          ]
+        },
+        {
+          "id": "validation",
+          "label": "60 regression checks and expanded identity/erasure checks plus production build pass",
+          "passed": true,
+          "evidence": [
+            "tests/identity-provider.test.mjs",
+            "tests/identity-store.test.mjs",
+            "tests/identity-integration.test.mjs",
+            "docs/IDENTITY-VERIFICATION.md"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/IDENTITY-VERIFICATION.md",
+      "nextModule": "payments-and-subscription-billing",
+      "activation": {
+        "status": "pending",
+        "normalPreviewMode": "off",
+        "liveExternallyValidated": false,
+        "requires": [
+          "Provider/business onboarding and country/document review",
+          "Real restricted credentials and signed HTTPS webhook setup",
+          "Privacy/biometric and retention policy review",
+          "Provider sandbox and controlled live end-to-end validation",
+          "Independent security review and staffed operations"
+        ]
+      },
+      "completion": {
+        "passed": 19,
+        "total": 19,
+        "percent": 100
+      }
+    },
+    {
+      "id": "payments-and-subscription-billing",
+      "name": "Hosted checkout and subscription billing code",
+      "scope": "Local backend/web code and fictional-provider acceptance QA: three prepaid providers, opt-in Stripe recurring billing, protected member/staff controls, reconciliation safeguards and privacy/erasure. Actual merchant activation, refunds/dispute operations and broader monetisation remain separate.",
+      "status": "implementation_complete_activation_pending",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "configuration",
+          "label": "Mode-matched private keys, HTTPS/country/USD scope and separate live/price approval gates",
+          "passed": true,
+          "evidence": [
+            "tests/billing.test.mjs",
+            "ops/billing.env.example"
+          ]
+        },
+        {
+          "id": "pricing",
+          "label": "Immutable server USD quotes, expiry including legacy null rejection and local-estimate separation",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "services/membership.mjs"
+          ]
+        },
+        {
+          "id": "consent",
+          "label": "Current notice, explicit billing mode, fresh owner password/MFA and code replay rejection",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "services/billing-auth.mjs"
+          ]
+        },
+        {
+          "id": "idempotency",
+          "label": "Owner-bound request IDs, one unfinished checkout and bounded plan/advance-period purchases",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "services/billing.mjs"
+          ]
+        },
+        {
+          "id": "hosted_links",
+          "label": "Encrypted owner-only hosted URLs, approved origins and credential/account recheck",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "tests/billing.test.mjs"
+          ]
+        },
+        {
+          "id": "providers",
+          "label": "All three approved prepaid adapters verify exact USD amount, owner, reference and mode",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "webhooks",
+          "label": "Raw signatures through both proxies, freshness where supported and durable replay checks",
+          "passed": true,
+          "evidence": [
+            "tests/billing.test.mjs",
+            "tests/billing-integration.test.mjs",
+            "services/gateway.mjs",
+            "server.mjs"
+          ]
+        },
+        {
+          "id": "sandbox",
+          "label": "Test payments stay separate and never grant a paid membership",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "ledger",
+          "label": "Unique receipts and calendar paid periods prevent duplicate duration grants",
+          "passed": true,
+          "evidence": [
+            "tests/billing.test.mjs",
+            "tests/billing-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "renewals",
+          "label": "Stripe invoice-bound periods; failed/unpaid renewals do not extend access",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "cancellation",
+          "label": "Versioned provider-confirmed renewal stop preserves already-paid coverage",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "restricted_portal",
+          "label": "Restricted privacy-only read/cancellation without ordinary account access",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "src/AccountPrivacy.tsx"
+          ]
+        },
+        {
+          "id": "financial_risk",
+          "label": "Durable out-of-order dispute signals, conservative review holds and renewal shutdown",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "services/billing.mjs"
+          ]
+        },
+        {
+          "id": "recovery",
+          "label": "Missing callbacks, provider outages, bounded retries and expired worker lease recovery",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "staff",
+          "label": "Current billing staff roles, read-only Support and fresh password/TOTP for retry",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "src/Operations.tsx",
+            "src/Billing.tsx"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Deletion queues immediate recurring shutdown; erasure waits for confirmed cleanup",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "services/erasure-domain.mjs"
+          ]
+        },
+        {
+          "id": "privacy",
+          "label": "Minimal own export projections, separated financial retention and resurrection fences",
+          "passed": true,
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "services/privacy-export.mjs"
+          ]
+        },
+        {
+          "id": "browser",
+          "label": "Phone recurring purchase/test receipt/cancellation/Free state and desktop/off/fallback layouts",
+          "passed": true,
+          "evidence": [
+            "docs/billing-renewal-off-mobile.jpg",
+            "docs/billing-disabled-mobile.jpg",
+            "docs/billing-disabled-desktop.jpg"
+          ]
+        },
+        {
+          "id": "configuration_delivery",
+          "label": "Persistent local key, membership-only provider secrets, internal worker and Compose/installer configuration",
+          "passed": true,
+          "evidence": [
+            "scripts/start-local.mjs",
+            "compose.yaml",
+            "ops/install.sh",
+            "scripts/billing-worker.mjs"
+          ]
+        },
+        {
+          "id": "validation",
+          "label": "71 backend checks and production build pass; normal preview and five workers run with payments off",
+          "passed": true,
+          "evidence": [
+            "tests/billing.test.mjs",
+            "tests/billing-integration.test.mjs",
+            "docs/PAYMENTS-AND-BILLING.md"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/PAYMENTS-AND-BILLING.md",
+      "nextModule": "real-time-messaging-and-presence",
+      "activation": {
+        "status": "pending",
+        "normalPreviewMode": "off",
+        "liveExternallyValidated": false,
+        "requires": [
+          "Merchant/business onboarding, USD/country eligibility and approved prices/terms",
+          "Real dedicated credentials and provider-specific HTTPS webhook validation",
+          "Provider sandbox and controlled live end-to-end testing",
+          "Refund/dispute, unmatched-event review, historical settlement and staffed support procedures",
+          "Tax/retention/privacy and independent security review",
+          "Production secrets, database/backup protection, monitoring and load validation"
+        ]
+      },
+      "completion": {
+        "passed": 20,
+        "total": 20,
+        "percent": 100
+      }
+    },
+    {
+      "id": "real-time-messaging-and-presence",
+      "name": "Real-time web messaging and optional activity sharing",
+      "scope": "Local backend/web delivery: authenticated event hints, durable message synchronization, mutual opt-in presence/typing/read receipts, privacy/authority and bounded resources. Calls, voice/media, push, native parity and multi-instance production operation remain separate.",
+      "status": "implementation_complete",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "authentication",
+          "label": "Authenticated streams reject anonymous, invalid, service and privacy-only sessions and URL tokens",
+          "passed": true,
+          "evidence": [
+            "tests/realtime-integration.test.mjs",
+            "services/runtime.mjs"
+          ]
+        },
+        {
+          "id": "private_hints",
+          "label": "Event frames expose no message bodies, account/thread identifiers, drafts or outsider broadcasts",
+          "passed": true,
+          "evidence": [
+            "tests/realtime-integration.test.mjs",
+            "services/realtime.mjs"
+          ]
+        },
+        {
+          "id": "durability",
+          "label": "Notifications follow committed writes and duplicate sends keep their existing durable receipt",
+          "passed": true,
+          "evidence": [
+            "services/relationships.mjs",
+            "tests/messaging-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "catchup",
+          "label": "Stream reconnection, visibility handling and history cursors recover saved messages after restart",
+          "passed": true,
+          "evidence": [
+            "src/useLiveInbox.ts",
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "preferences",
+          "label": "Presence/typing/receipt choices default off, require mutual opt-in and use current versions",
+          "passed": true,
+          "evidence": [
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "women_first",
+          "label": "Men cannot use messages or typing to bypass the initiating woman first",
+          "passed": true,
+          "evidence": [
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "authority",
+          "label": "Live signals require current identity, accepted consent and no pause/block; history send metadata checks peer availability",
+          "passed": true,
+          "evidence": [
+            "tests/realtime-integration.test.mjs",
+            "services/messaging.mjs"
+          ]
+        },
+        {
+          "id": "typing",
+          "label": "Boolean-only ephemeral typing, bounded TTL/throttling and no residual private duration",
+          "passed": true,
+          "evidence": [
+            "tests/realtime.test.mjs",
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "presence",
+          "label": "Recently validated connected inbox presence, no last-seen history and multi-session cleanup",
+          "passed": true,
+          "evidence": [
+            "tests/realtime.test.mjs",
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "receipts",
+          "label": "Monotonic optional receipts and viewport/focus-aware web acknowledgements",
+          "passed": true,
+          "evidence": [
+            "src/MemberInbox.tsx",
+            "tests/messaging-integration.test.mjs",
+            "docs/realtime-typing-mobile.jpg"
+          ]
+        },
+        {
+          "id": "read_loop",
+          "label": "Unchanged read acknowledgements do not trigger a repeating sync loop",
+          "passed": true,
+          "evidence": [
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "revocation",
+          "label": "Token deadline and periodic current-session validation close stale/revoked streams",
+          "passed": true,
+          "evidence": [
+            "tests/realtime.test.mjs",
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "outage",
+          "label": "Auth outage closes streams and rejects new subscriptions/activity",
+          "passed": true,
+          "evidence": [
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "capacity",
+          "label": "Per-account/global connection caps, socket teardown and explicit disposal release resources",
+          "passed": true,
+          "evidence": [
+            "tests/realtime.test.mjs",
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "backpressure",
+          "label": "Slow-reader hint coalescing and bounded buffer behavior",
+          "passed": true,
+          "evidence": [
+            "tests/realtime.test.mjs"
+          ]
+        },
+        {
+          "id": "privacy",
+          "label": "Own settings export, erasure cleanup and SQL resurrection guards",
+          "passed": true,
+          "evidence": [
+            "services/privacy-export.mjs",
+            "tests/realtime-integration.test.mjs",
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "proxies",
+          "label": "Actual streaming through local web/gateway plus inspected nginx buffering/timeout configuration",
+          "passed": true,
+          "evidence": [
+            "server.mjs",
+            "services/gateway.mjs",
+            "ops/nginx.conf",
+            "tests/realtime-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "browser",
+          "label": "Two fictional web inboxes verify live reply, online/typing/read sharing, opt-out and immediate block refresh",
+          "passed": true,
+          "evidence": [
+            "docs/realtime-typing-mobile.jpg",
+            "docs/realtime-privacy-mobile.jpg"
+          ]
+        },
+        {
+          "id": "mobile",
+          "label": "390px no-overflow conversation layout, readable receipt contrast, reduced motion and lazy inbox bundle",
+          "passed": true,
+          "evidence": [
+            "src/inbox.css",
+            "src/AccountWorkspace.tsx",
+            "docs/realtime-typing-mobile.jpg"
+          ]
+        },
+        {
+          "id": "validation",
+          "label": "80 full regression tests, focused privacy checks, production build and refreshed normal app with five workers",
+          "passed": true,
+          "evidence": [
+            "tests/realtime.test.mjs",
+            "tests/realtime-integration.test.mjs",
+            "docs/REALTIME-MESSAGING.md"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/REALTIME-MESSAGING.md",
+      "nextModule": "consent-based-voice-and-video-calls",
+      "completion": {
+        "passed": 20,
+        "total": 20,
+        "percent": 100
+      }
+    },
+    {
+      "id": "consent-based-voice-and-video-calls",
+      "name": "Consent-based foreground web voice and video calls",
+      "scope": "Local backend/web code, actual direct browser media with synthetic devices, consent/session/safety/privacy controls and separate TURN configuration. Real relay/NAT/physical-device and production activation remain pending; Android is deferred.",
+      "status": "implementation_complete_activation_pending",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "activation",
+          "label": "Default-off and explicit HTTPS/live or loopback-test activation boundaries",
+          "passed": true,
+          "evidence": [
+            "tests/call-domain.test.mjs"
+          ]
+        },
+        {
+          "id": "women_first",
+          "label": "Verified initiating woman invites only after mutual acceptance and first text",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "consent",
+          "label": "Both parties consent to the versioned notice and fixed voice/video kind",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs",
+            "src/Calls.tsx"
+          ]
+        },
+        {
+          "id": "network_privacy",
+          "label": "Either participant can require relay; direct mode requires both choices",
+          "passed": true,
+          "evidence": [
+            "tests/call-domain.test.mjs",
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "ownership",
+          "label": "Participant ownership, device binding and service/privacy-only exclusion",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "limits",
+          "label": "Busy locks, cooldown and hourly invitation limits",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "retries",
+          "label": "Versioned acceptance and immutable idempotent invitations/signals",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "signaling",
+          "label": "Bounded audio/video-only descriptions, relay candidate policy and no renegotiation",
+          "passed": true,
+          "evidence": [
+            "tests/call-domain.test.mjs",
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "separate_media",
+          "label": "Application carries signaling only; separate-host short-lived relay credential code",
+          "passed": true,
+          "evidence": [
+            "services/call-domain.mjs",
+            "compose.yaml",
+            "ops/calls.env.example"
+          ]
+        },
+        {
+          "id": "authority",
+          "label": "Current identity, bound-session revocation and auth outage stop signaling",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "slow_body",
+          "label": "A delayed signaling request cannot complete after a block",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "cleanup",
+          "label": "Ring expiry, client loss and service restart end calls and release locks",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "capture",
+          "label": "Voice never requests camera; bounded video requests and track disposal",
+          "passed": true,
+          "evidence": [
+            "tests/call-media.test.mjs"
+          ]
+        },
+        {
+          "id": "peer_media",
+          "label": "Two browsers receive generated audio/video over actual direct WebRTC",
+          "passed": true,
+          "evidence": [
+            "docs/call-voice-mobile.jpg",
+            "docs/call-video-mobile.jpg",
+            "tests/call-browser-fixture.mjs"
+          ]
+        },
+        {
+          "id": "controls",
+          "label": "Mute, camera-off/on, hang-up and working local preview",
+          "passed": true,
+          "evidence": [
+            "src/Calls.tsx",
+            "docs/call-video-mobile.jpg"
+          ]
+        },
+        {
+          "id": "safety",
+          "label": "End-and-block closes both clients and permanently disables the connection",
+          "passed": true,
+          "evidence": [
+            "docs/call-block-mobile.jpg",
+            "tests/call-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "export",
+          "label": "Own call-history export excludes signaling, relay credentials and session/retry hashes",
+          "passed": true,
+          "evidence": [
+            "tests/call-integration.test.mjs",
+            "services/privacy-export.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Erasure ends calls, clears locks/references and fences erased identities",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs",
+            "services/erasure-domain.mjs"
+          ]
+        },
+        {
+          "id": "mobile",
+          "label": "325px/390px CSS layouts without horizontal overflow, scrolling dialog and lazy bundle",
+          "passed": true,
+          "evidence": [
+            "src/calls.css",
+            "docs/call-video-mobile.jpg"
+          ]
+        },
+        {
+          "id": "validation",
+          "label": "93 full regression tests, production build, refreshed normal off-state and isolated secrets",
+          "passed": true,
+          "evidence": [
+            "docs/CONSENT-BASED-CALLS.md",
+            "scripts/start-local.mjs"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/CONSENT-BASED-CALLS.md",
+      "nextModule": "private-voice-messages",
+      "activation": {
+        "status": "pending",
+        "normalPreviewMode": "off",
+        "liveExternallyValidated": false,
+        "requires": [
+          "Separate authenticated TURN host, certificates, network isolation and resource limits",
+          "Real UDP and TLS/TCP relay, NAT and physical mobile browser validation",
+          "Privacy/security review, protected secrets, monitored production capacity and operational procedures"
+        ]
+      },
+      "completion": {
+        "passed": 20,
+        "total": 20,
+        "percent": 100
+      }
+    },
+    {
+      "id": "private-voice-messages",
+      "name": "Private reviewed voice messages",
+      "scope": "Local backend/web recording, recipient opt-in, bounded real encoding, separate-key encrypted files, manual pre-sharing review, explicit publication, protected playback, withdrawal, export and erasure. Native delivery, automatic moderation and scaled production operation remain separate.",
+      "status": "implementation_complete",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "compatibility",
+          "label": "Text compatibility and normal sequenced voice-message history",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs",
+            "services/messaging.mjs"
+          ]
+        },
+        {
+          "id": "recipient_choice",
+          "label": "Default-off versioned recipient opt-in before submission, sending and recipient playback",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs",
+            "docs/voice-privacy-mobile.jpg"
+          ]
+        },
+        {
+          "id": "women_first",
+          "label": "Verified mutually accepted women-first messaging and pause controls",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "consent",
+          "label": "Explicit per-upload review/sharing consent with versioned notice",
+          "passed": true,
+          "evidence": [
+            "src/VoiceMessages.tsx",
+            "tests/voice-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "capture",
+          "label": "Microphone-only capture, secure-context/support checks, denial and track disposal",
+          "passed": true,
+          "evidence": [
+            "tests/voice-capture.test.mjs"
+          ]
+        },
+        {
+          "id": "encoding",
+          "label": "Actual bounded single-track audio encoding, duration/size checks and clean metadata",
+          "passed": true,
+          "evidence": [
+            "tests/voice.test.mjs"
+          ]
+        },
+        {
+          "id": "resources",
+          "label": "Single processing slot, tool/protocol limits and temporary work cleanup",
+          "passed": true,
+          "evidence": [
+            "services/voice-notes.mjs",
+            "services/voice-normalize.mjs",
+            "tests/voice.test.mjs"
+          ]
+        },
+        {
+          "id": "encryption",
+          "label": "Separate-key authenticated chunk encryption and playback integrity checks",
+          "passed": true,
+          "evidence": [
+            "tests/voice.test.mjs",
+            "tests/voice-integration.test.mjs",
+            "scripts/start-local.mjs"
+          ]
+        },
+        {
+          "id": "review",
+          "label": "MFA/role/version/self-review safeguards and audited private audio opening",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "publication",
+          "label": "Recipient sees nothing before approval and explicit idempotent owner Send",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs",
+            "tests/voice-browser-fixture.mjs"
+          ]
+        },
+        {
+          "id": "playback",
+          "label": "Participant-only bearer-authenticated audio through both proxies, without caching or public URLs",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs",
+            "server.mjs",
+            "services/gateway.mjs"
+          ]
+        },
+        {
+          "id": "safety",
+          "label": "Opt-out, identity loss, slow-upload block race and auth outage fail closed",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "withdrawal",
+          "label": "Owner/staff withdrawal deletes payloads and clears playback",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs",
+            "docs/voice-privacy-mobile.jpg"
+          ]
+        },
+        {
+          "id": "budgets",
+          "label": "Input, pending, hourly/daily and encrypted storage budgets",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs",
+            "services/voice-notes.mjs"
+          ]
+        },
+        {
+          "id": "exports",
+          "label": "Own files/preferences export without other authored audio, staff notes or source hashes",
+          "passed": true,
+          "evidence": [
+            "tests/voice-integration.test.mjs",
+            "services/privacy-export.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Account erasure cleans voice tables and guards against resurrection",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs",
+            "services/erasure-fence.mjs"
+          ]
+        },
+        {
+          "id": "retention",
+          "label": "Seven-day unsent expiry and explicit shared-clip retention",
+          "passed": true,
+          "evidence": [
+            "tests/voice.test.mjs",
+            "tests/voice-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "browser",
+          "label": "Actual synthetic browser MediaRecorder, private review, explicit send and decoded playback to completion",
+          "passed": true,
+          "evidence": [
+            "docs/voice-playback-mobile.jpg",
+            "tests/voice-browser-fixture.mjs"
+          ]
+        },
+        {
+          "id": "mobile",
+          "label": "390px no-overflow phone layout, reduced motion and lazy voice UI chunk",
+          "passed": true,
+          "evidence": [
+            "docs/voice-playback-mobile.jpg",
+            "src/voice.css"
+          ]
+        },
+        {
+          "id": "validation",
+          "label": "104 full regression tests, production build, preserved keys and normal pilot refresh",
+          "passed": true,
+          "evidence": [
+            "docs/PRIVATE-VOICE-MESSAGES.md",
+            "scripts/start-local.mjs"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/PRIVATE-VOICE-MESSAGES.md",
+      "nextModule": "private-conversation-photo-attachments",
+      "completion": {
+        "passed": 20,
+        "total": 20,
+        "percent": 100
+      }
+    },
+    {
+      "id": "private-conversation-photo-attachments",
+      "name": "Private reviewed conversation photos",
+      "scope": "Local backend/web opt-in photo attachments with actual normalization, separate-key encrypted original/optimized files, manual pre-sharing review, explicit publication, private viewing, withdrawal, 90-day original expiry, exports and erasure. Native delivery, extra formats and production operation remain separate.",
+      "status": "implementation_complete",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "permission",
+          "label": "Independent default-off versioned recipient photo permission",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "women_first",
+          "label": "Verified accepted women-first sending and pause controls",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "consent",
+          "label": "Explicit per-upload versioned review/sharing notice",
+          "passed": true,
+          "evidence": [
+            "src/ChatPhotos.tsx",
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "input",
+          "label": "Actual format/signature, still-image, pixel and size validation",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos.test.mjs"
+          ]
+        },
+        {
+          "id": "normalization",
+          "label": "Actual bounded optimized WebP with source EXIF removed",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos.test.mjs",
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "encryption",
+          "label": "Separate-key AES-GCM bound to photo owner, variant and chunk",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos.test.mjs",
+            "scripts/start-local.mjs"
+          ]
+        },
+        {
+          "id": "privacy",
+          "label": "Pending and approved photos are private until explicit owner Send",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs",
+            "tests/chat-photo-browser-fixture.mjs"
+          ]
+        },
+        {
+          "id": "review",
+          "label": "MFA/role/version/self-review and audited viewed-image controls",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "publication",
+          "label": "Idempotent sequenced publication, unread state and generic notification",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "delivery",
+          "label": "Participant-only optimized content through both protected proxies",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "deferred_viewing",
+          "label": "No automatic image fetch or ordinary original viewing endpoint",
+          "passed": true,
+          "evidence": [
+            "src/ChatPhotos.tsx",
+            "services/chat-photos.mjs",
+            "docs/chat-photo-message-mobile.jpg"
+          ]
+        },
+        {
+          "id": "safety",
+          "label": "Opt-out, identity loss, authority outage and slow-body block race fail closed",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "withdrawal",
+          "label": "Owner and staff withdrawal delete both variants and close viewing",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs",
+            "docs/chat-photo-withdrawal-mobile.jpg"
+          ]
+        },
+        {
+          "id": "original_deadline",
+          "label": "Original deadline starts at first sharing and cannot extend on retries",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "cleanup",
+          "label": "90-day original cleanup retains sent optimized copies; unshared expiry cleans both",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "exports",
+          "label": "Own direct/asynchronous file exports exclude peer files and staff notes",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs",
+            "services/privacy-export.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Erasure cleans all photo tables and guards against resurrection",
+          "passed": true,
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "budgets",
+          "label": "Input, upload, pending, rate and encrypted storage budgets",
+          "passed": true,
+          "evidence": [
+            "tests/chat-photos-integration.test.mjs",
+            "services/chat-photos.mjs"
+          ]
+        },
+        {
+          "id": "mobile",
+          "label": "Actual decoded private browser viewing at 390px and reduced-motion UI",
+          "passed": true,
+          "evidence": [
+            "docs/chat-photo-viewing-mobile.jpg",
+            "src/chat-photos.css"
+          ]
+        },
+        {
+          "id": "validation",
+          "label": "111 full tests, production build, normal preview and preserved keys",
+          "passed": true,
+          "evidence": [
+            "docs/PRIVATE-CONVERSATION-PHOTOS.md",
+            "scripts/start-local.mjs"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/PRIVATE-CONVERSATION-PHOTOS.md",
+      "nextModule": "notification-preferences-and-delivery-outbox",
+      "completion": {
+        "passed": 20,
+        "total": 20,
+        "percent": 100
+      }
+    },
+    {
+      "id": "notification-preferences-and-delivery-outbox",
+      "name": "Notification choices and durable delivery outbox",
+      "scope": "Backend/web category choices, social bell mutes, IANA quiet hours, transactional bounded jobs, separate-key generic local email previews, retry recovery, exports/erasure and MFA staff operations. Live provider activation, push/SMS, emergency dispatch and native parity remain separate.",
+      "status": "implementation_complete_activation_pending",
+      "completed": "2026-11-06",
+      "criteria": [
+        {
+          "id": "defaults",
+          "label": "Account-owned choices default optional email off and reject scoped/other-owner access",
+          "passed": true,
+          "evidence": [
+            "services/notification-store.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "inbox",
+          "label": "Social bell mutes retain history; category filters and category-scoped read-all work",
+          "passed": true,
+          "evidence": [
+            "src/Notifications.tsx",
+            "services/operations.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "consent",
+          "label": "Versioned explicit category consent, stale-write conflicts and current notice checks",
+          "passed": true,
+          "evidence": [
+            "services/notification-store.mjs",
+            "tests/notification-delivery.test.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "capture",
+          "label": "Transactional new-event outbox with no retroactive sends",
+          "passed": true,
+          "evidence": [
+            "services/notification-store.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "privacy",
+          "label": "Fixed generic external content contains no names, message/case bodies or media",
+          "passed": true,
+          "evidence": [
+            "services/notification-broker.mjs",
+            "docs/notification-preview-mobile.jpg"
+          ]
+        },
+        {
+          "id": "authority",
+          "label": "Fresh account, identity, relationship, pause and block checks fail closed",
+          "passed": true,
+          "evidence": [
+            "services/notification-delivery.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "quiet",
+          "label": "Recognized IANA quiet hours including overnight and daylight-saving cases",
+          "passed": true,
+          "evidence": [
+            "tests/notification-delivery.test.mjs",
+            "src/NotificationDelivery.tsx"
+          ]
+        },
+        {
+          "id": "destination",
+          "label": "Auth-only confirmed email resolution and blocked-address recovery",
+          "passed": true,
+          "evidence": [
+            "services/notification-broker.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "encryption",
+          "label": "Separate-key account/job-bound encryption and owner-only local previews",
+          "passed": true,
+          "evidence": [
+            "services/notification-mail-store.mjs",
+            "tests/notification-delivery.test.mjs"
+          ]
+        },
+        {
+          "id": "leases",
+          "label": "Hashed expiring leases, interrupted-worker recovery and terminal receipts",
+          "passed": true,
+          "evidence": [
+            "services/notification-delivery.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "retry",
+          "label": "Bounded exponential retries and fixed-endpoint provider error classification tested with mocks",
+          "passed": true,
+          "evidence": [
+            "services/notification-broker.mjs",
+            "tests/notification-delivery.test.mjs"
+          ]
+        },
+        {
+          "id": "idempotency",
+          "label": "Immutable encrypted provider payload and stable idempotency key across retries",
+          "passed": true,
+          "evidence": [
+            "services/notification-broker.mjs",
+            "tests/notification-delivery.test.mjs"
+          ]
+        },
+        {
+          "id": "deferral",
+          "label": "Quiet hours and account-authority outages defer without spending attempts",
+          "passed": true,
+          "evidence": [
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "cancel",
+          "label": "Opt-out, read acknowledgements, blocks and member cancellation suppress pending sends",
+          "passed": true,
+          "evidence": [
+            "services/notification-delivery.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "operations",
+          "label": "Role/MFA-protected queue, sanitized status and note-required audited recovery",
+          "passed": true,
+          "evidence": [
+            "src/NotificationDelivery.tsx",
+            "tests/notification-integration.test.mjs",
+            "docs/notification-operations-mobile.jpg"
+          ]
+        },
+        {
+          "id": "bounds",
+          "label": "Queue/rate/grouping limits, 20-hour window and 30-day job/receipt retention",
+          "passed": true,
+          "evidence": [
+            "services/notification-store.mjs",
+            "tests/notification-delivery.test.mjs"
+          ]
+        },
+        {
+          "id": "export",
+          "label": "Own consent/history and local previews export without leases, addresses or provider secrets",
+          "passed": true,
+          "evidence": [
+            "services/privacy-export.mjs",
+            "tests/notification-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "erasure",
+          "label": "Account erasure removes notification tables and fences resurrection",
+          "passed": true,
+          "evidence": [
+            "services/erasure-fence.mjs",
+            "tests/erasure-integration.test.mjs"
+          ]
+        },
+        {
+          "id": "mobile",
+          "label": "Actual 360px/390px browser settings, preview, muted counts and staff recovery QA",
+          "passed": true,
+          "evidence": [
+            "docs/notification-settings-mobile.jpg",
+            "docs/notification-preview-mobile.jpg",
+            "docs/notification-normal-preview.jpg",
+            "docs/notification-operations-mobile.jpg"
+          ]
+        },
+        {
+          "id": "validation",
+          "label": "121 full regression tests, production build, nine healthy services, six workers and preserved keys",
+          "passed": true,
+          "evidence": [
+            "docs/NOTIFICATION-DELIVERY.md",
+            "scripts/start-local.mjs"
+          ]
+        }
+      ],
+      "acceptanceDocument": "docs/NOTIFICATION-DELIVERY.md",
+      "nextModule": "date-plans-and-trusted-contact-check-ins",
+      "completion": {
+        "passed": 20,
+        "total": 20,
+        "percent": 100
+      }
+    },
+    {
+      "id": "date-plans-and-trusted-contact-check-ins",
+      "name": "Date plans and trusted-contact check-ins",
+      "scope": "Private web date plans, one-time trusted-contact enrollment, optional venue sharing, bounded check-in deadlines, local overdue notices, revocation and account data lifecycle.",
+      "status": "implementation_complete",
+      "completed": "2026-11-07",
+      "criteria": [
+        {
+          "id": "sessions",
+          "label": "Current member session and participant authorization on the web and service paths",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "services/date-safety.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "consent",
+          "label": "Current notice and explicit consent for contact enrollment and plan sharing",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "services/date-safety.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "code",
+          "label": "Hashed single-use codes, expiry, replacement and concurrent redemption",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "services/date-safety-store.mjs",
+            "services/date-safety.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "plan",
+          "label": "Private plans and selected-contact sharing with independent venue opt-in",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "services/date-safety.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "time",
+          "label": "Bounded schedules, meet-time check-in gate and displayed time zone",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "src/DateSafety.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "replay",
+          "label": "Plan UUID replay and repeat check-in do not duplicate actions",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "encryption",
+          "label": "Authenticated encryption of plan text and contact labels",
+          "evidence": [
+            "services/date-safety-store.mjs",
+            "tests/date-safety-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "revocation",
+          "label": "Stop sharing, either-party contact removal and block revocation",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "availability",
+          "label": "Current account availability limits plan visibility",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "worker",
+          "label": "Restart-safe overdue detection with one generic inbox notice per eligible participant",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "scripts/notification-worker.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "expiry",
+          "label": "Completed and expired plan details become inaccessible and are cleared",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "services/date-safety-store.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "exports",
+          "label": "Owner-scoped exports omit received details and code credentials",
+          "evidence": [
+            "tests/date-safety-integration.test.mjs",
+            "services/privacy-export.mjs",
+            "services/export-snapshot.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "erasure",
+          "label": "Account erasure clears date records and disconnects surviving plans",
+          "evidence": [
+            "tests/erasure-integration.test.mjs",
+            "services/date-safety-store.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "mobile",
+          "label": "Two-account mobile browser pairing, overdue notice and completion",
+          "evidence": [
+            "docs/date-safety-owner-mobile.png",
+            "docs/date-safety-contact-mobile.png",
+            "docs/DATE-SAFETY.md"
+          ],
+          "passed": true
+        },
+        {
+          "id": "bounded",
+          "label": "Per-account plan and contact limits, bounded worker batches and status retention",
+          "evidence": [
+            "services/date-safety.mjs",
+            "services/date-safety-store.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "verification",
+          "label": "124 regression tests, production build and healthy local preview with preserved keys",
+          "evidence": [
+            "docs/DATE-SAFETY.md"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/DATE-SAFETY.md",
+      "nextModule": "fraud-risk-review-and-abuse-signals",
+      "completion": {
+        "passed": 16,
+        "total": 16,
+        "percent": 100
+      }
+    },
+    {
+      "id": "fraud-risk-review-and-abuse-signals",
+      "name": "Fraud risk review and abuse signals",
+      "scope": "Report-driven fraud signals, distinct reporter counts, live duplicate-document conflicts and an authenticated staff review queue with audit history, moderation handoff and erasure integration.",
+      "status": "implementation_complete",
+      "completed": "2026-11-07",
+      "criteria": [
+        {
+          "id": "intake",
+          "label": "Existing fraud-related reports and the new romance scam reason enter review",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "services/relationships.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "distinct",
+          "label": "Repeat report context counts distinct members and excludes dismissed and stale reports",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "services/fraud-review.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "identity",
+          "label": "A live duplicate-document rejection from the fictional provider enters review",
+          "evidence": [
+            "tests/identity-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "scope",
+          "label": "Test-mode and redacting identity records are excluded",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "roles",
+          "label": "Global Admin, Admin and Security role with authenticator MFA is required",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "services/fraud-review.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "independence",
+          "label": "Staff cannot review signals involving themselves as reporter or subject",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "services/fraud-review.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "privacy",
+          "label": "Queue payloads omit report text, reporter identity and sensitive provider fields",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "services/fraud-review.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "evidence",
+          "label": "An explicit evidence action exposes only authorized report text and records an audit event",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "services/fraud-review.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "pagination",
+          "label": "Filtered queues page through signals without duplicating records",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "version",
+          "label": "Review updates reject stale source versions and concurrent overwrites",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "audit",
+          "label": "Status and note commit together with readable review history",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "src/FraudReview.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "handoff",
+          "label": "Escalation leaves enforcement to moderation and links the original report",
+          "evidence": [
+            "tests/fraud-review-integration.test.mjs",
+            "src/Operations.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "erasure",
+          "label": "Account erasure removes dispositions and scrubs affected audit details",
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "verification",
+          "label": "125 regression tests, production build, mobile browser QA and healthy local preview",
+          "evidence": [
+            "docs/FRAUD-REVIEW.md",
+            "docs/fraud-review-queue-mobile.png"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/FRAUD-REVIEW.md",
+      "nextModule": "trusted-device-and-session-controls",
+      "completion": {
+        "passed": 14,
+        "total": 14,
+        "percent": 100
+      }
+    },
+    {
+      "id": "trusted-device-and-session-controls",
+      "name": "Remembered browsers and session controls",
+      "scope": "Opt-in browser recognition, account security activity and linked-session revocation for the web pilot.",
+      "status": "implementation_complete",
+      "completed": "2026-11-13",
+      "criteria": [
+        {
+          "id": "enrollment",
+          "label": "Browser enrollment requires the current password, explicit consent and a fresh authenticator code",
+          "evidence": [
+            "services/trusted-devices.mjs",
+            "tests/trusted-devices-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "scope",
+          "label": "Browser markers belong to a single account and never authorize a sign-in on their own",
+          "evidence": [
+            "services/trusted-devices.mjs",
+            "tests/trusted-devices-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "cookie",
+          "label": "A hashed browser marker uses a restricted secure cookie through the web proxy",
+          "evidence": [
+            "services/device-cookie.mjs",
+            "tests/trusted-devices-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "recognition",
+          "label": "Recognition survives an auth restart and normal sign-in still requires MFA",
+          "evidence": [
+            "tests/trusted-devices-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "activity",
+          "label": "Recognized and unrecognized sign-ins appear in private security activity",
+          "evidence": [
+            "tests/trusted-devices-integration.test.mjs",
+            "src/AccountSecurity.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "expiry",
+          "label": "Expired and credential-invalidated markers no longer recognize a browser",
+          "evidence": [
+            "tests/trusted-devices-integration.test.mjs",
+            "services/trusted-devices.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "revoke",
+          "label": "Forgetting a browser revokes its linked sessions and preserves unrelated sessions",
+          "evidence": [
+            "tests/trusted-devices-integration.test.mjs",
+            "services/trusted-devices.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "export",
+          "label": "Personal exports include owned browser metadata and preserve pre-upgrade snapshot compatibility",
+          "evidence": [
+            "tests/trusted-devices-integration.test.mjs",
+            "services/privacy-export.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "erasure",
+          "label": "Account erasure clears remembered browsers and blocks recreation for erased accounts",
+          "evidence": [
+            "tests/erasure-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "mobile",
+          "label": "Mobile browser enrollment and current-session sign-out were verified",
+          "evidence": [
+            "docs/trusted-browser-signout-mobile.png",
+            "src/TrustedBrowsers.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "preview",
+          "label": "The production build, 126 regression tests and regular preview checks passed",
+          "evidence": [
+            "docs/TRUSTED-BROWSERS.md"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/TRUSTED-BROWSERS.md",
+      "nextModule": "location-consent-and-privacy-controls",
+      "completion": {
+        "passed": 11,
+        "total": 11,
+        "percent": 100
+      }
+    },
+    {
+      "id": "location-consent-and-privacy-controls",
+      "name": "Location consent and privacy controls",
+      "status": "complete",
+      "scope": "One-time optional browser location preview, private approximate-area storage, consent evidence, removal, expiry and account erasure.",
+      "criteria": [
+        {
+          "id": "default-off",
+          "label": "The member initiates a one-time preview through a default-off consent control",
+          "evidence": [
+            "src/LocationPrivacy.tsx",
+            "docs/location-privacy-mobile.png"
+          ],
+          "passed": true
+        },
+        {
+          "id": "rounding",
+          "label": "Browser rounding handles coordinate boundaries and the API rejects raw coordinates and invalid cells",
+          "evidence": [
+            "shared/location-grid.mjs",
+            "tests/location-privacy-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "consent-and-scope",
+          "label": "A save requires explicit consent and the current notice; access is scoped to the signed-in member",
+          "evidence": [
+            "services/location-privacy.mjs",
+            "tests/location-privacy-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "protection",
+          "label": "The single saved area is encrypted and private responses prohibit caching",
+          "evidence": [
+            "services/location-privacy.mjs",
+            "tests/location-privacy-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "withdrawal",
+          "label": "Removing the saved area invalidates stale previews and privacy-only sessions can still remove it",
+          "evidence": [
+            "tests/location-privacy-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "expiry",
+          "label": "Expired areas disappear immediately from reads and cleanup clears expired ciphertext",
+          "evidence": [
+            "services/location-privacy.mjs",
+            "tests/location-privacy-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "audit-and-erasure",
+          "label": "Exports retain consent metadata without grid cells and account erasure clears the record and prevents recreation",
+          "evidence": [
+            "tests/location-privacy-integration.test.mjs",
+            "tests/erasure-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "mobile",
+          "label": "Mobile viewport shows the location notice and a consent-gated preview action",
+          "evidence": [
+            "docs/location-privacy-mobile.png"
+          ],
+          "passed": true
+        },
+        {
+          "id": "regression",
+          "label": "The production web build and 128 regression tests pass",
+          "evidence": [
+            "docs/LOCATION-PRIVACY.md"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/LOCATION-PRIVACY.md",
+      "nextModule": "location-mismatch-and-network-risk-review",
+      "completion": {
+        "passed": 9,
+        "total": 9,
+        "percent": 100
+      }
+    },
+    {
+      "id": "location-mismatch-and-network-risk-review",
+      "name": "Location mismatch and network risk review",
+      "status": "complete",
+      "scope": "Only trusted, opted-in signals reach the scoped staff queue and expire with the saved area.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Only trusted, opted-in signals reach the scoped staff queue and expire with the saved area",
+          "evidence": [
+            "tests/network-context.test.mjs",
+            "tests/network-risk-integration.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/NETWORK-RISK.md",
+      "nextModule": "private-support-conversations",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "private-support-conversations",
+      "name": "Private support conversations",
+      "status": "complete",
+      "scope": "Member and staff follow-ups are private, versioned, pageable, and included in account lifecycle.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Member and staff follow-ups are private, versioned, pageable, and included in account lifecycle",
+          "evidence": [
+            "tests/support-thread-integration.test.mjs",
+            "tests/erasure-integration.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/SUPPORT-THREADS.md",
+      "nextModule": "conversation-organization",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "conversation-organization",
+      "name": "Inbox favorites and archive",
+      "status": "complete",
+      "scope": "Private favorites, archives and unread filters work and new incoming messages restore archived threads.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Private favorites, archives and unread filters work and new incoming messages restore archived threads",
+          "evidence": [
+            "tests/conversation-organization-integration.test.mjs",
+            "src/MemberInbox.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/CONVERSATION-ORGANIZATION.md",
+      "nextModule": "preview-service-worker-health",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "preview-service-worker-health",
+      "name": "Preview service and worker health",
+      "status": "complete",
+      "scope": "The diagnostic confirms loopback service identity and worker freshness and reports failures.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "The diagnostic confirms loopback service identity and worker freshness and reports failures",
+          "evidence": [
+            "tests/diagnose-preview.test.mjs",
+            "scripts/diagnose-preview.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/PREVIEW-HEALTH.md",
+      "nextModule": "paid-discovery-saved-searches",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "paid-discovery-saved-searches",
+      "name": "Paid discovery saved searches",
+      "status": "complete",
+      "scope": "Current paid entitlement, search ownership, eight-search limit, retries and plan expiry are enforced.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Current paid entitlement, search ownership, eight-search limit, retries and plan expiry are enforced",
+          "evidence": [
+            "tests/membership-integration.test.mjs",
+            "src/SavedSearches.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/SAVED-SEARCHES.md",
+      "nextModule": "support-queue-search",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "support-queue-search",
+      "name": "Support queue search and pagination",
+      "status": "complete",
+      "scope": "Scoped private searches paginate ticket summaries and retain legacy endpoints.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Scoped private searches paginate ticket summaries and retain legacy endpoints",
+          "evidence": [
+            "tests/support-thread-integration.test.mjs",
+            "src/Operations.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/SUPPORT-THREADS.md",
+      "nextModule": "discovery-quota-and-pagination",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "discovery-quota-and-pagination",
+      "name": "Discovery quota and pagination",
+      "status": "complete",
+      "scope": "Discovery advances through filtered batches, preserves skipped candidates and uses one UTC quota window.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Discovery advances through filtered batches, preserves skipped candidates and uses one UTC quota window",
+          "evidence": [
+            "tests/discovery-progression.test.mjs",
+            "tests/membership.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/DISCOVERY-CONTROLS.md",
+      "nextModule": "saved-member-profiles",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "saved-member-profiles",
+      "name": "Saved member profiles",
+      "status": "complete",
+      "scope": "The shortlist requires a prior discovery and filters current visibility, blocks and verification.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "The shortlist requires a prior discovery and filters current visibility, blocks and verification",
+          "evidence": [
+            "tests/discovery-progression.test.mjs",
+            "src/MemberDiscovery.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/DISCOVERY-CONTROLS.md",
+      "nextModule": "partner-listing-review",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "partner-listing-review",
+      "name": "Partner listing review",
+      "status": "complete",
+      "scope": "An independent authorized reviewer can request changes or approve a versioned draft before owner publication.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "An independent authorized reviewer can request changes or approve a versioned draft before owner publication",
+          "evidence": [
+            "tests/hospitality.test.mjs",
+            "src/PartnerListingReview.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/PARTNER-LISTING-REVIEW.md",
+      "nextModule": "partner-reservation-inventory",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "partner-reservation-inventory",
+      "name": "Reservation management",
+      "status": "complete",
+      "scope": "Explicitly opened slots support server-checked price, confirmation, retries, ownership and cancellation.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Explicitly opened slots support server-checked price, confirmation, retries, ownership and cancellation",
+          "evidence": [
+            "tests/hospitality.test.mjs",
+            "src/PartnerInventory.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/RESERVATION-INVENTORY.md",
+      "nextModule": "support-knowledge-base",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "support-knowledge-base",
+      "name": "Support knowledge base",
+      "status": "complete",
+      "scope": "Help search finds an article and prefills the support form without submitting it.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Help search finds an article and prefills the support form without submitting it",
+          "evidence": [
+            "docs/support-help-mobile.png",
+            "src/SupportKnowledge.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/MEMBER-WORKFLOWS.md",
+      "nextModule": "member-notification-inbox-controls",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "member-notification-inbox-controls",
+      "name": "Member notification inbox controls",
+      "status": "complete",
+      "scope": "Category unread totals, unread-only filter and scoped read-through preserve other categories.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Category unread totals, unread-only filter and scoped read-through preserve other categories",
+          "evidence": [
+            "tests/notification-integration.test.mjs",
+            "src/Notifications.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/MEMBER-WORKFLOWS.md",
+      "nextModule": "referral-reward-history",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "referral-reward-history",
+      "name": "Referral reward history",
+      "status": "complete",
+      "scope": "Invitation and credit history are private and the 80% qualification threshold still awards once.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Invitation and credit history are private and the 80% qualification threshold still awards once",
+          "evidence": [
+            "tests/referrals.test.mjs",
+            "src/AccountReferrals.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/MEMBER-WORKFLOWS.md",
+      "nextModule": "venue-recommendations-for-dates",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "venue-recommendations-for-dates",
+      "name": "Venue recommendations for dates",
+      "status": "complete",
+      "scope": "The date-plan screen shows a partner venue search that uses published listings and public availability.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "The date-plan screen shows a partner venue search that uses published listings and public availability",
+          "evidence": [
+            "src/DateVenueSuggestions.tsx",
+            "tests/date-safety-integration.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/MEMBER-WORKFLOWS.md",
+      "nextModule": "shared-compatibility-report",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "shared-compatibility-report",
+      "name": "Compatibility report",
+      "status": "complete",
+      "scope": "An accepted verified connection can compare only shared answers, with no sensitive fields or score.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "An accepted verified connection can compare only shared answers, with no sensitive fields or score",
+          "evidence": [
+            "tests/discovery-progression.test.mjs",
+            "src/CompatibilityReport.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/MEMBER-WORKFLOWS.md",
+      "nextModule": "partner-relationship-events",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "partner-relationship-events",
+      "name": "Relationship events pilot",
+      "status": "complete",
+      "scope": "Published partner events enforce private registration, current verification, capacity and cancellation.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Published partner events enforce private registration, current verification, capacity and cancellation",
+          "evidence": [
+            "tests/hospitality.test.mjs",
+            "src/VenueEvents.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/MEMBER-WORKFLOWS.md",
+      "nextModule": "sqlite-restore-drill",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "sqlite-restore-drill",
+      "name": "Restore drill",
+      "status": "complete",
+      "scope": "Seven fictional stores restore into scratch files and pass integrity and expected-schema checks.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Seven fictional stores restore into scratch files and pass integrity and expected-schema checks",
+          "evidence": [
+            "scripts/restore-drill.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/RESTORE-DRILL.md",
+      "nextModule": "international-readiness-checks",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "international-readiness-checks",
+      "name": "International readiness checks",
+      "status": "complete",
+      "scope": "Supported locale direction, English fallback, USD quotes and invalid local-rate fallback pass.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "Supported locale direction, English fallback, USD quotes and invalid local-rate fallback pass",
+          "evidence": [
+            "tests/global.test.mjs",
+            "tests/global-integration.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/INTERNATIONAL-READINESS.md",
+      "nextModule": "web-release-checks",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "web-release-checks",
+      "name": "Web release checks",
+      "status": "complete",
+      "scope": "The production build, runtime health, security headers and mobile browser walkthrough pass.",
+      "criteria": [
+        {
+          "id": "acceptance",
+          "label": "The production build, runtime health, security headers and mobile browser walkthrough pass",
+          "evidence": [
+            "server.mjs",
+            "docs/support-help-mobile.png"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/WEB-RELEASE-CHECKS.md",
+      "nextModule": "android-release-candidate",
+      "completion": {
+        "passed": 1,
+        "total": 1,
+        "percent": 100
+      }
+    },
+    {
+      "id": "android-release-candidate",
+      "name": "Android preview candidate",
+      "scope": "Native inbox organization and partner listing labels, preview APK compilation, release lint, manifest and signature checks, and API 37 emulator launch.",
+      "status": "complete",
+      "criteria": [
+        {
+          "id": "native-ui",
+          "label": "Native inbox supports Inbox, Favorites, Unread and Archive using the shared account API",
+          "evidence": [
+            "mobile/src/Messages.tsx",
+            "tests/conversation-organization-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "apk",
+          "label": "ARM64 and x86_64 release APK, native TypeScript, security policy tests and release lint passed",
+          "evidence": [
+            "mobile/artifacts/build-info.json"
+          ],
+          "passed": true
+        },
+        {
+          "id": "emulator",
+          "label": "The signed preview installed and launched on the API 37 x86_64 emulator",
+          "evidence": [
+            "mobile/artifacts/build-info.json"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/ANDROID-APP.md",
+      "nextModule": "production-provider-configuration-preflight",
+      "completion": {
+        "passed": 3,
+        "total": 3,
+        "percent": 100
+      }
+    },
+    {
+      "id": "production-provider-configuration-preflight",
+      "name": "Production provider configuration preflight",
+      "status": "complete",
+      "scope": "Read-only checks for the seven provider configurations, fixtures for Compose wiring, a credential-redacting CLI and a staging activation runbook. Provider activation and production-host verification remain separate.",
+      "criteria": [
+        {
+          "id": "provider-states",
+          "label": "Checks all seven integrations and distinguishes off, test-only, incomplete and configured states",
+          "evidence": [
+            "tests/provider-preflight.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "provider-gates",
+          "label": "Flags missing credentials, invalid country scopes, placeholder hosts, reused email keys and incomplete TURN confirmation",
+          "evidence": [
+            "tests/provider-preflight.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "compose-model-fixture",
+          "label": "A resolved Compose fixture catches mis-scoped credentials and missing or misconfigured account mail workers",
+          "evidence": [
+            "tests/provider-preflight.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "cli-and-runbook",
+          "label": "CLI tests confirm output redaction and environment file precedence, and the runbook records separate staging checks",
+          "evidence": [
+            "tests/provider-preflight.test.mjs",
+            "docs/PROVIDER-PREFLIGHT.md"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/PROVIDER-PREFLIGHT.md",
+      "nextModule": "daily-member-payment-and-reward-controls",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    },
+    {
+      "id": "daily-member-payment-and-reward-controls",
+      "name": "Daily member payment, referral and profile controls",
+      "scope": "Local web and backend verification. Live merchant activation, economic referral credit redemption and final Android validation remain separate.",
+      "status": "complete",
+      "criteria": [
+        {
+          "id": "eligible-quotes",
+          "label": "Quotes report availability by country and provider, work once and preserve identical retries and MFA protection",
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "payment-records",
+          "label": "Only the owner can page and retrieve confirmed records, including through restricted privacy access. Review holds are shown.",
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "referral-reconciliation",
+          "label": "Referral attribution and the one-time 80% reward recover across a restart with no invitee action",
+          "evidence": [
+            "tests/referrals.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "notification-summary",
+          "label": "Only the authenticated owner gets count data, with muted social categories and acknowledgements respected",
+          "evidence": [
+            "tests/notification-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "profile-preview",
+          "label": "Phone-width browser check confirmed shortcut focus and the preview of a shared field without showing private fields",
+          "evidence": [
+            "docs/DAILY-MEMBER-PRIORITIES.md"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/DAILY-MEMBER-PRIORITIES.md",
+      "nextModule": "verified-member-first-connection-journey",
+      "completion": {
+        "passed": 5,
+        "total": 5,
+        "percent": 100
+      }
+    },
+    {
+      "id": "verified-member-first-connection-journey",
+      "name": "Verified member journey to the first message",
+      "scope": "Local responsive web flow and server-side authorization. Real identity activation, production abuse validation and native release remain separate.",
+      "status": "complete",
+      "criteria": [
+        {
+          "id": "verified-discovery",
+          "label": "Discovery separates members from samples, confirms interest and reflects the saved request status",
+          "evidence": [
+            "tests/discovery-progression.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "mutual-acceptance",
+          "label": "Only the recipient can accept, an exact retry does not notify twice, and a stranger cannot open the connection",
+          "evidence": [
+            "tests/discovery-progression.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "women-first",
+          "label": "The initiating woman starts; the recipient can reply after her first message. The behavior passed a 390 CSS px browser walkthrough with fictional accounts.",
+          "evidence": [
+            "docs/CONNECTION-JOURNEYS.md"
+          ],
+          "passed": true
+        },
+        {
+          "id": "privacy-and-safety",
+          "label": "Connection cards show names only for available verified peers and a block removes access.",
+          "evidence": [
+            "tests/discovery-progression.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/CONNECTION-JOURNEYS.md",
+      "nextModule": "messaging-and-call-reliability",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    },
+    {
+      "id": "messaging-and-call-reliability",
+      "name": "Messaging and call reliability",
+      "scope": "Local web and backend controls for uncertain sends, reconnect, call authorization and blocking. Physical-network and live TURN testing remain separate.",
+      "status": "complete",
+      "criteria": [
+        {
+          "id": "uncertain-sends",
+          "label": "The sender can reconcile a saved message after a lost acknowledgement and retry without duplication",
+          "evidence": [
+            "tests/messaging-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "private-closure",
+          "label": "Only participants receive the closure hint, and browser QA confirmed the remote call and composer close after a block",
+          "evidence": [
+            "docs/DAILY-MEMBER-PRIORITIES.md"
+          ],
+          "passed": true
+        },
+        {
+          "id": "fresh-authority",
+          "label": "Temporary call loss pauses media and preserves mute choices. Denial and timeout stop all tracks.",
+          "evidence": [
+            "tests/call-recovery.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "server-fencing",
+          "label": "Late call heartbeats cannot revive an expired call, and text uploads cannot finish after sign-out or blocking",
+          "evidence": [
+            "tests/integration.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/DAILY-MEMBER-PRIORITIES.md",
+      "nextModule": "account-session-and-recovery-reliability",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    },
+    {
+      "id": "account-session-and-recovery-reliability",
+      "name": "Account session and recovery reliability",
+      "status": "complete",
+      "scope": "Local web and backend behavior for password attempts, session expiration, sign-out and interrupted recovery.",
+      "criteria": [
+        {
+          "id": "password-cooldown",
+          "label": "Known and unknown addresses share persistent, case-normalized cooldowns with progressive delays and reset on successful sign-in",
+          "evidence": [
+            "tests/sessions-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "revocation-retry",
+          "label": "A lost sign-out response can be retried with one recorded revocation and no further account access",
+          "evidence": [
+            "tests/sessions-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "recovery-retry",
+          "label": "A concurrent or repeated password reset confirms the same result without a second MFA code or new session",
+          "evidence": [
+            "tests/email-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "member-feedback",
+          "label": "Web sign-in, server-confirmed sign-out and local recovery messages work with a fictional account, using server deadlines for active sessions and MFA challenges",
+          "evidence": [
+            "docs/ACCOUNT-SECURITY.md",
+            "src/AccountWorkspace.tsx",
+            "tests/email-integration.test.mjs",
+            "tests/sessions-integration.test.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/ACCOUNT-SECURITY.md",
+      "nextModule": "notification-delivery-reliability",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    },
+    {
+      "id": "notification-delivery-reliability",
+      "name": "Notification delivery reliability",
+      "status": "complete",
+      "scope": "Local queue and broker recovery after interrupted handoffs, permission deferrals and simulated provider errors.",
+      "criteria": [
+        {
+          "id": "receipt-recovery",
+          "label": "Interrupted workers recover saved receipts without resending, including final attempts after expiry or read",
+          "evidence": [
+            "tests/notification-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "retry-budget",
+          "label": "Quiet hours and temporary failures at the final permission check defer without spending send attempts",
+          "evidence": [
+            "tests/notification-delivery.test.mjs",
+            "tests/notification-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "provider-backoff",
+          "label": "A provider retry delay survives restart and retries use the original payload and request key",
+          "evidence": [
+            "tests/notification-delivery.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "uncertain-handoff",
+          "label": "History preserves uncertainty when an earlier provider handoff cannot be confirmed before delivery stops",
+          "evidence": [
+            "tests/notification-integration.test.mjs",
+            "src/NotificationDelivery.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/NOTIFICATION-DELIVERY.md",
+      "nextModule": "billing-reconciliation-for-staff",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    },
+    {
+      "id": "billing-reconciliation-for-staff",
+      "name": "Billing reconciliation for staff",
+      "status": "complete",
+      "scope": "Local staff order lookup, financial holds, payment history and audited payment exports.",
+      "criteria": [
+        {
+          "id": "order-filters",
+          "label": "Current billing staff can find held orders independently of worker jobs and filter live or test by provider",
+          "evidence": [
+            "tests/billing-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "checkout-timeline",
+          "label": "Exact checkout lookup exposes recent verified payments and audit events while withholding account and provider customer data",
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "src/BillingReconciliation.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "audited-export",
+          "label": "Admins must use their current password and a fresh authenticator code for a date-bounded payment CSV",
+          "evidence": [
+            "tests/billing-integration.test.mjs",
+            "services/billing-reconciliation.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "phone-workflow",
+          "label": "At phone width an admin can find a fictional held order and prepare the matching CSV",
+          "evidence": [
+            "docs/PAYMENTS-AND-BILLING.md",
+            "tests/billing-browser-fixture.mjs"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/PAYMENTS-AND-BILLING.md",
+      "nextModule": "referral-reward-fraud-and-reversal",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    },
+    {
+      "id": "referral-reward-fraud-and-reversal",
+      "name": "Referral reward fraud review and reversal",
+      "status": "complete",
+      "scope": "Local staff review of referral rewards, reward holds and audited reversal of pilot credits.",
+      "criteria": [
+        {
+          "id": "hold-release",
+          "label": "Held referrals cannot earn and release checks the current 80% threshold",
+          "evidence": [
+            "tests/referrals.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "audited-reversal",
+          "label": "An admin can reverse a held award once with fresh MFA and the original award remains",
+          "evidence": [
+            "tests/referrals.test.mjs",
+            "services/referral-review.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "privacy-and-migration",
+          "label": "Legacy awards and cursors survive migration, exports omit staff details and erasure preserves the other account balance",
+          "evidence": [
+            "tests/referrals.test.mjs",
+            "tests/erasure-integration.test.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "staff-and-member-web",
+          "label": "Staff can find a reward and complete a reversal at phone width, and members can see their reward status and credit debit",
+          "evidence": [
+            "docs/PROFILES-AND-REFERRALS.md",
+            "src/ReferralRewardReview.tsx",
+            "src/AccountReferrals.tsx"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/PROFILES-AND-REFERRALS.md",
+      "nextModule": "private-profile-voice-introductions",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    },
+    {
+      "id": "private-profile-voice-introductions",
+      "name": "Private profile voice introductions and photo rules",
+      "status": "complete",
+      "scope": "Local web and API voice introductions and three-to-ten-photo shared profile galleries.",
+      "criteria": [
+        {
+          "id": "voice-encoding",
+          "label": "One bounded audio introduction per profile with actual encoding, private storage and temporary source cleanup",
+          "evidence": [
+            "tests/profile-voice-integration.test.mjs",
+            "services/profile-voice.mjs"
+          ],
+          "passed": true
+        },
+        {
+          "id": "voice-visibility",
+          "label": "Staff approval stays private until owner sharing, with current verification and block checks on playback",
+          "evidence": [
+            "tests/profile-voice-integration.test.mjs",
+            "src/MediaReview.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "voice-playback",
+          "label": "Phone-width owner playback loads a compressed clip without autoplay or overflow",
+          "evidence": [
+            "docs/PROFILE-VOICE-INTRODUCTIONS.md",
+            "src/PrivateProfileVoice.tsx"
+          ],
+          "passed": true
+        },
+        {
+          "id": "gallery-policy",
+          "label": "Photos remain private below three approved, owner-shared selections and new uploads stop at ten",
+          "evidence": [
+            "tests/media-integration.test.mjs",
+            "tests/moderation-integration.test.mjs",
+            "docs/PRIVATE-PROFILE-PHOTOS.md"
+          ],
+          "passed": true
+        }
+      ],
+      "acceptanceDocument": "docs/PROFILE-VOICE-INTRODUCTIONS.md",
+      "nextModule": "core-member-release-staging",
+      "completion": {
+        "passed": 4,
+        "total": 4,
+        "percent": 100
+      }
+    }
+  ],
+  "mediaVideoPolicy": {
+    "maxDurationSeconds": 30,
+    "maxOutputBytes": 2000000,
+    "maxShortEdge": 480,
+    "maxLongEdge": 854,
+    "maxFrameRate": 24,
+    "uploadActive": true,
+    "note": "Actual FFmpeg compression and FFprobe output validation implemented/tested. Originals expire 90 days after first sharing or compression while unshared."
+  },
+  "originalMediaRetention": {
+    "daysAfterFirstSharing": 90,
+    "unsharedDaysAfterCompression": 90,
+    "visibilityTogglesExtendDeadline": false,
+    "optimizedSharedCopiesDeleted": false
+  },
+  "liveCallsPolicy": {
+    "status": "implementation_complete_activation_pending",
+    "transport": "WebRTC peer-to-peer where network and privacy settings allow",
+    "applicationServerRole": "Authentication, consent, call setup/signaling and bounded audit metadata only; no live media forwarding",
+    "relay": "Separate TURN infrastructure when direct connection is unavailable or privacy mode requires relay; never co-host on the small application server",
+    "recording": "No automatic call recording",
+    "retainedUserRequirement": "Live calls should avoid overloading the 4 GB / 2 CPU application server.",
+    "normalPreviewMode": "off",
+    "browserValidation": "Two fictional browser peers received synthetic audio and video over an actual direct connection; no real devices or external relay were used.",
+    "activationRemaining": "Separate TURN deployment, actual NAT/TLS/physical-device tests, security/privacy review, monitoring and production capacity validation.",
+    "foregroundOnly": true
+  },
+  "conversationPhotoPolicy": {
+    "inputBytes": 4194304,
+    "optimizedBytes": 1048576,
+    "maxEdge": 1600,
+    "maxInputPixels": 12000000,
+    "recipientOptIn": true,
+    "reviewMode": "manual",
+    "originalDaysAfterFirstSharing": 90,
+    "unsharedDaysAfterCompression": 90,
+    "retriesExtendOriginalDeadline": false,
+    "optimizedSharedCopiesAutoDeleted": false
+  },
+  "notificationDeliveryPolicy": {
+    "normalMode": "local",
+    "sendsRealEmailInPreview": false,
+    "optionalEmailDefault": false,
+    "jobWindowHours": 20,
+    "maxAttempts": 6,
+    "messageGroupingMinutes": 15,
+    "jobRetentionDays": 30,
+    "providerActivationPending": true,
+    "pushSmsEmergencyDispatch": false,
+    "recipientResolution": "Auth only; confirmed account address",
+    "content": "Fixed generic canonical app link; no names, private text or media",
+    "nativeParityDeferred": true
+  }
+}

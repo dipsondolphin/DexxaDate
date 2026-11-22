@@ -1,0 +1,9 @@
+import{test}from'node:test';import assert from'node:assert/strict';
+import{planFor,quote,catalog,usageWindow}from'../services/membership-domain.mjs';
+test('daily usage and reset use the same captured UTC instant at midnight',()=>{
+ assert.deepEqual(usageWindow(Date.parse('2026-11-13T23:59:59.999Z')),{day:'2026-11-13',resetsAt:'2026-11-14T00:00:00.000Z'});
+ assert.deepEqual(usageWindow(Date.parse('2026-11-14T00:00:00.000Z')),{day:'2026-11-14',resetsAt:'2026-11-15T00:00:00.000Z'});
+});
+test('paid membership expires to Free and unknown plans cannot unlock access',()=>{for(const row of[null,{plan:'elite',status:'active',expires_at:'invalid'},{plan:'elite',status:'cancelled',expires_at:'2100-01-01'},{plan:'elite',status:'active',expires_at:'2020-01-01'},{plan:'invented',status:'active',expires_at:'2100-01-01'}])assert.equal(planFor(row).id,'free');assert.equal(planFor({plan:'plus',status:'active',expires_at:'2100-01-01'}).id,'plus');});
+test('membership prices are computed in integer minor units on the server',()=>{assert.equal(quote({plan:'plus',currency:'USD',cycle:'monthly',amount:1}).amount,999);assert.equal(quote({plan:'plus',currency:'USD',cycle:'annual',amount:1}).amount,8991);for(const body of[{plan:'free',currency:'USD',cycle:'monthly'},{plan:'elite',currency:'BAD',cycle:'monthly'},{plan:'elite',currency:'NGN',cycle:'invented'}])assert.throws(()=>quote(body),{status:400});});
+test('all plans keep safety and women-first rules; the catalogue labels future features',()=>{assert.equal(catalog.plans[0].limits.dailyInterests,3);assert.equal(catalog.plans[0].limits.dailyProfiles,20);assert.equal(catalog.checkoutEnabled,false);assert.ok(catalog.featureMatrix.find(f=>f.name.includes('Safety')).values.every(v=>v==='Full'));assert.ok(catalog.featureMatrix.some(f=>f.status==='planned'));assert.ok(catalog.addons.every(a=>a.status==='planned'));});

@@ -1,0 +1,428 @@
+{
+  "version": 1,
+  "checkoutEnabled": false,
+  "pricingStatus": "Illustrative pilot prices. No charges or automatic renewals are active.",
+  "plans": [
+    {
+      "id": "free",
+      "name": "Solace Free",
+      "tagline": "A thoughtful first step.",
+      "monthly": {
+        "USD": 0
+      },
+      "limits": {
+        "dailyInterests": 3,
+        "dailyProfiles": 20
+      },
+      "advancedFilters": false,
+      "features": [
+        "Detailed profile & sharing controls",
+        "20 profile discoveries a day",
+        "3 first interests a day",
+        "Basic city search",
+        "Text conversations after mutual consent",
+        "Blocking, reporting & privacy controls"
+      ]
+    },
+    {
+      "id": "plus",
+      "name": "Solace Plus",
+      "tagline": "More room for possibility.",
+      "monthly": {
+        "USD": 999
+      },
+      "limits": {
+        "dailyInterests": 25,
+        "dailyProfiles": 200
+      },
+      "advancedFilters": true,
+      "features": [
+        "Everything in Free",
+        "200 profile discoveries a day",
+        "25 first interests a day",
+        "Advanced lifestyle & intention filters",
+        "8 private saved searches",
+        "Planned: discovery rewinds",
+        "Planned: expanded photo, voice & video profiles"
+      ]
+    },
+    {
+      "id": "gold",
+      "name": "Solace Gold",
+      "tagline": "An intentional advantage.",
+      "monthly": {
+        "USD": 2499
+      },
+      "limits": {
+        "dailyInterests": 100,
+        "dailyProfiles": 500
+      },
+      "advancedFilters": true,
+      "features": [
+        "Everything in Plus",
+        "500 profile discoveries a day",
+        "100 first interests a day",
+        "Planned: incoming-interest sorting & insights",
+        "Planned: travel discovery & incognito visibility",
+        "Planned: monthly boosts & premium event benefits"
+      ]
+    },
+    {
+      "id": "elite",
+      "name": "Solace Elite",
+      "tagline": "Your most considered experience.",
+      "monthly": {
+        "USD": 4999
+      },
+      "limits": {
+        "dailyInterests": 500,
+        "dailyProfiles": 2000
+      },
+      "advancedFilters": true,
+      "features": [
+        "Everything in Gold",
+        "2,000 profile discoveries a day",
+        "500 first interests a day",
+        "Planned: priority discovery & exclusive circles",
+        "Planned: concierge introductions & date planning",
+        "Planned: enhanced event access & personal support"
+      ]
+    }
+  ],
+  "featureMatrix": [
+    {
+      "name": "Detailed profile & field-level sharing",
+      "status": "ready",
+      "values": [
+        "Full",
+        "Full",
+        "Full",
+        "Full"
+      ]
+    },
+    {
+      "name": "Profile discoveries per day",
+      "status": "ready",
+      "values": [
+        "20",
+        "200",
+        "500",
+        "2,000"
+      ]
+    },
+    {
+      "name": "Women-initiated interests per day",
+      "status": "ready",
+      "values": [
+        "3",
+        "25",
+        "100",
+        "500"
+      ]
+    },
+    {
+      "name": "City search",
+      "status": "ready",
+      "values": [
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Lifestyle, intention, education & pet filters",
+      "status": "ready",
+      "values": [
+        "—",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Text conversations after mutual consent",
+      "status": "ready",
+      "values": [
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Safety, reporting, blocking & privacy",
+      "status": "ready",
+      "values": [
+        "Full",
+        "Full",
+        "Full",
+        "Full"
+      ]
+    },
+    {
+      "name": "Referral rewards at 80% core completion",
+      "status": "ready",
+      "values": [
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Private saved searches",
+      "status": "ready",
+      "values": [
+        "—",
+        "8",
+        "8",
+        "8"
+      ]
+    },
+    {
+      "name": "Discovery rewinds",
+      "status": "planned",
+      "values": [
+        "—",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Photo albums, voice & video introductions",
+      "status": "planned",
+      "values": [
+        "Basic",
+        "Expanded",
+        "Expanded",
+        "Expanded"
+      ]
+    },
+    {
+      "name": "Incoming-interest filters & sorting",
+      "status": "planned",
+      "values": [
+        "Basic",
+        "Basic",
+        "Advanced",
+        "Advanced"
+      ]
+    },
+    {
+      "name": "Travel & destination discovery",
+      "status": "planned",
+      "values": [
+        "—",
+        "—",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Incognito discovery",
+      "status": "planned",
+      "values": [
+        "—",
+        "—",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Profile spotlight boosts per month",
+      "status": "planned",
+      "values": [
+        "0",
+        "1",
+        "4",
+        "12"
+      ]
+    },
+    {
+      "name": "Priority interests & enhanced discovery placement",
+      "status": "planned",
+      "values": [
+        "—",
+        "—",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Profile performance insights",
+      "status": "planned",
+      "values": [
+        "—",
+        "Basic",
+        "Detailed",
+        "Detailed"
+      ]
+    },
+    {
+      "name": "Web read receipts (mutual opt-in)",
+      "status": "ready",
+      "values": [
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Message search",
+      "status": "planned",
+      "values": [
+        "—",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "name": "Voice notes & secure voice/video dates",
+      "status": "planned",
+      "values": [
+        "Limited",
+        "Expanded",
+        "Expanded",
+        "Expanded"
+      ]
+    },
+    {
+      "name": "Interest-based communities",
+      "status": "planned",
+      "values": [
+        "Basic",
+        "Full",
+        "Full",
+        "Full"
+      ]
+    },
+    {
+      "name": "Event ticket benefits",
+      "status": "planned",
+      "values": [
+        "Standard",
+        "Early access",
+        "Discounts",
+        "VIP access"
+      ]
+    },
+    {
+      "name": "Verified professional & invitation-only circles",
+      "status": "planned",
+      "values": [
+        "—",
+        "—",
+        "Apply",
+        "Apply"
+      ]
+    },
+    {
+      "name": "Human profile review & date-planning support",
+      "status": "planned",
+      "values": [
+        "—",
+        "Add-on",
+        "Add-on",
+        "Included"
+      ]
+    },
+    {
+      "name": "Concierge matchmaking introductions",
+      "status": "planned",
+      "values": [
+        "—",
+        "—",
+        "Add-on",
+        "Included"
+      ]
+    },
+    {
+      "name": "Priority human support",
+      "status": "planned",
+      "values": [
+        "Standard",
+        "Standard",
+        "Priority",
+        "Priority"
+      ]
+    }
+  ],
+  "addons": [
+    {
+      "id": "spotlight",
+      "name": "Spotlight boost",
+      "description": "A time-limited discovery boost, subject to visibility preferences.",
+      "status": "planned",
+      "monthly": {
+        "USD": 499
+      }
+    },
+    {
+      "id": "priority-pack",
+      "name": "Priority interest pack",
+      "description": "Stand out while preserving women-first initiation and mutual consent.",
+      "status": "planned",
+      "monthly": {
+        "USD": 399
+      }
+    },
+    {
+      "id": "travel-pass",
+      "name": "Travel discovery pass",
+      "description": "Explore a future destination without claiming to be physically there.",
+      "status": "planned",
+      "monthly": {
+        "USD": 699
+      }
+    },
+    {
+      "id": "profile-review",
+      "name": "Human profile review",
+      "description": "Practical feedback on your introduction, prompts and presentation.",
+      "status": "planned",
+      "monthly": {
+        "USD": 1499
+      }
+    },
+    {
+      "id": "event-ticket",
+      "name": "Curated experience tickets",
+      "description": "Separate tickets for real-world and virtual singles events.",
+      "status": "planned",
+      "monthly": {
+        "USD": 1999
+      }
+    },
+    {
+      "id": "concierge",
+      "name": "Concierge introduction",
+      "description": "A human-led introduction service with explicit participation consent.",
+      "status": "planned",
+      "monthly": {
+        "USD": 4999
+      }
+    },
+    {
+      "id": "date-planning",
+      "name": "Date-planning session",
+      "description": "Help planning a thoughtful date, with venue costs paid separately.",
+      "status": "planned",
+      "monthly": {
+        "USD": 999
+      }
+    },
+    {
+      "id": "gift-membership",
+      "name": "Gift membership",
+      "description": "Send a membership invitation the recipient can choose to redeem.",
+      "status": "planned",
+      "monthly": {
+        "USD": 999
+      }
+    }
+  ]
+}

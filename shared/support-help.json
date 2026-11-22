@@ -1,0 +1,169 @@
+{
+  "topics": {
+    "account": {"en": "Account", "yo": "Àkọọ́lẹ̀", "ha": "Asusu", "fr": "Compte", "ar": "الحساب"},
+    "safety": {"en": "Safety", "yo": "Ààbò", "ha": "Tsaro", "fr": "Sécurité", "ar": "السلامة"},
+    "billing": {"en": "Billing", "yo": "Ìsanwó", "ha": "Biyan kuɗi", "fr": "Facturation", "ar": "الفوترة"},
+    "technical": {"en": "Technical", "yo": "Ìmọ̀ ẹ̀rọ", "ha": "Fasaha", "fr": "Assistance technique", "ar": "الدعم التقني"}
+  },
+  "labels": {
+    "en": {"heading": "Help articles", "search": "Search help articles", "topic": "Topic", "all": "All topics", "empty": "No articles match your search.", "contact": "Contact support"},
+    "yo": {"heading": "Àwọn àpilẹ̀kọ ìrànlọ́wọ́", "search": "Ṣàwárí àwọn àpilẹ̀kọ ìrànlọ́wọ́", "topic": "Kókó", "all": "Gbogbo kókó", "empty": "Kò sí àpilẹ̀kọ tó bá ohun tí o wá mu.", "contact": "Kàn sí ẹgbẹ́ ìrànlọ́wọ́"},
+    "ha": {"heading": "Bayanan taimako", "search": "Nemo bayanan taimako", "topic": "Maudu’i", "all": "Duk maudu’ai", "empty": "Ba a sami bayanin da ya dace da bincikenka ba.", "contact": "Tuntuɓi sashen taimako"},
+    "fr": {"heading": "Articles d’aide", "search": "Rechercher dans les articles", "topic": "Sujet", "all": "Tous les sujets", "empty": "Aucun article ne correspond à votre recherche.", "contact": "Contacter l’assistance"},
+    "ar": {"heading": "مقالات المساعدة", "search": "البحث في مقالات المساعدة", "topic": "الموضوع", "all": "كل المواضيع", "empty": "لا توجد مقالات مطابقة لبحثك.", "contact": "التواصل مع الدعم"}
+  },
+  "articles": [
+    {
+      "id": "account-access", "topic": "account",
+      "translations": {
+        "en": {
+          "title": "Reset your password or recover account access",
+          "steps": [
+            "Select Forgot your password? on the sign-in page and enter the email address registered to your account.",
+            "Open the reset link sent to that address. If your account uses an authenticator, keep it or an unused recovery code ready.",
+            "If you still cannot sign in, open Account decisions & appeals from the sign-in screen to check whether account access is restricted."
+          ],
+          "keywords": "login sign in email reset recovery forgot password MFA authenticator"
+        },
+        "yo": {
+          "title": "Ṣètò ọ̀rọ̀ aṣínà tuntun",
+          "steps": [
+            "Yan Forgot your password? lójú ìwé ìwọlé, kí o sì tẹ àdírẹ́sì ímeèlì tí o fi ṣí àkọọ́lẹ̀ rẹ.",
+            "Ṣí ìsopọ̀ tí a fi ránṣẹ́ sí ímeèlì náà. Bí o bá ń lo authenticator, mú un tàbí kóòdù ìmúpadàbọ̀sípò tí o kò tíì lò sílẹ̀.",
+            "Bí o kò bá ṣì lè wọlé, ṣí Account decisions & appeals lójú ìwé ìwọlé láti mọ bóyá a ti dín àǹfààní ìwọlé rẹ kù."
+          ],
+          "keywords": "ìwọlé ímeèlì ọ̀rọ̀ aṣínà kóòdù"
+        },
+        "ha": {
+          "title": "Sake saita kalmar sirri",
+          "steps": [
+            "Zaɓi Forgot your password? a shafin shiga, sai ka rubuta adireshin imel ɗin da ka yi rajista da shi.",
+            "Buɗe hanyar haɗin da aka aika zuwa imel ɗin. Idan kana amfani da manhajar tantancewa, tanadi manhajar ko lambar dawo da asusu da ba ka taɓa amfani da ita ba.",
+            "Idan har yanzu ba ka iya shiga ba, buɗe Account decisions & appeals a shafin shiga domin duba ko an taƙaita damar shiga asusunka."
+          ],
+          "keywords": "shiga imel kalmar sirri lamba asusu"
+        }
+      }
+    },
+    {
+      "id": "login-sessions", "topic": "account",
+      "translations": {
+        "en": {
+          "title": "Review signed-in sessions and remembered browsers",
+          "steps": [
+            "Open My account, then Account security to see active sessions and remembered browsers.",
+            "Select Revoke session to close one session. Use Forget browser to remove a remembered browser and close its linked sessions."
+          ],
+          "keywords": "security account browser MFA sign out remembered device sessions"
+        },
+        "fr": {
+          "title": "Vérifier les sessions et navigateurs mémorisés",
+          "steps": [
+            "Dans Mon compte, ouvrez Account security pour consulter vos sessions actives et vos navigateurs mémorisés.",
+            "Sélectionnez Revoke session pour fermer une session ou Forget browser pour supprimer un navigateur mémorisé et fermer les sessions associées."
+          ],
+          "keywords": "sécurité compte navigateur déconnexion appareils sessions"
+        }
+      }
+    },
+    {
+      "id": "block-report", "topic": "safety",
+      "translations": {
+        "en": {
+          "title": "Block or report a member",
+          "steps": [
+            "Open the relevant conversation and choose the safety option to block the member or submit a report.",
+            "Choose a reason and add only details relevant to the concern. Open Safety controls in My account to review your blocks and report status."
+          ],
+          "keywords": "report block spam scam concern harassment safety member"
+        },
+        "fr": {
+          "title": "Bloquer ou signaler un membre",
+          "steps": [
+            "Ouvrez la conversation concernée, puis utilisez les options de sécurité pour bloquer ou signaler le membre.",
+            "Choisissez un motif et ajoutez les détails pertinents. Dans Mon compte, ouvrez Safety controls pour consulter vos blocages et le statut de vos signalements."
+          ],
+          "keywords": "signalement blocage arnaque harcèlement sécurité membre"
+        },
+        "ar": {
+          "title": "حظر عضو أو الإبلاغ عنه",
+          "steps": [
+            "افتح المحادثة المعنية، ثم اختر خيار السلامة لحظر العضو أو إرسال بلاغ.",
+            "حدد السبب وأضف التفاصيل المرتبطة به فقط. افتح Safety controls في حسابك لمراجعة قائمة الحظر وحالة البلاغات."
+          ],
+          "keywords": "حظر بلاغ احتيال إساءة سلامة عضو"
+        }
+      }
+    },
+    {
+      "id": "privacy-location", "topic": "safety",
+      "translations": {
+        "en": {
+          "title": "Remove a saved approximate location",
+          "steps": [
+            "Open My account, then Privacy & data. In Location privacy, select Remove saved area.",
+            "To change the site’s access to your device’s location, open site permissions in your browser."
+          ],
+          "keywords": "location permission GPS privacy remove save device"
+        }
+      }
+    },
+    {
+      "id": "manage-renewal", "topic": "billing",
+      "translations": {
+        "en": {
+          "title": "Check membership payments and renewal status",
+          "steps": [
+            "In My account, open Payments & receipts to review your payment or subscription status.",
+            "To manage a renewal through account privacy, open Privacy & data, then Payments & automatic renewals.",
+            "When asking Support about a payment, provide the order reference. Keep full card details and security codes private."
+          ],
+          "keywords": "membership subscription cancel renewal charge receipt currency payment order"
+        },
+        "fr": {
+          "title": "Consulter les paiements et le renouvellement",
+          "steps": [
+            "Dans Mon compte, ouvrez Payments & receipts pour consulter l’état d’un paiement ou d’un abonnement.",
+            "Pour gérer un renouvellement, ouvrez Privacy & data puis Payments & automatic renewals.",
+            "Communiquez la référence de commande à l’assistance. Gardez vos coordonnées bancaires complètes et vos codes de sécurité confidentiels."
+          ],
+          "keywords": "abonnement renouvellement paiement reçu facture carte commande"
+        }
+      }
+    },
+    {
+      "id": "intro-video", "topic": "technical",
+      "translations": {
+        "en": {
+          "title": "Prepare a profile video introduction",
+          "steps": [
+            "Record an introduction of 30 seconds or less and upload it through your profile editor.",
+            "DexxaDate compresses the video to 2 MB or less. Check its processing and review status in the editor before sharing it."
+          ],
+          "keywords": "video upload profile introduction size compression review processing"
+        }
+      }
+    },
+    {
+      "id": "data-export", "topic": "account",
+      "translations": {
+        "en": {
+          "title": "Request a copy of your account data",
+          "steps": [
+            "Open My account, then Privacy & data. Select the personal-data export option and confirm your identity.",
+            "Return to the same page to check progress. Download your copy once it is ready and before its expiry."
+          ],
+          "keywords": "privacy data download export copy account personal"
+        },
+        "ar": {
+          "title": "طلب نسخة من بيانات حسابك",
+          "steps": [
+            "افتح حسابك، ثم Privacy & data. اختر تصدير البيانات الشخصية وأكّد هويتك.",
+            "عُد إلى الصفحة نفسها لمتابعة الطلب. نزّل نسختك عندما تصبح جاهزة وقبل انتهاء صلاحيتها."
+          ],
+          "keywords": "خصوصية بيانات تنزيل تصدير نسخة حساب"
+        }
+      }
+    }
+  ]
+}

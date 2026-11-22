@@ -1,0 +1,33 @@
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {Download,RefreshCw,FileCheck2,Clock3} from 'lucide-react';
+import {api,ApiError} from './api';
+type ExportJob={id:string;status:string;canRetry:boolean;completedStores:number;totalStores:number;records:number;bytes:number;createdAt:string;expiresAt:string;completedAt:string|null;error:string};
+type Exports={items:ExportJob[];workerSeenAt:string|null};
+const labels:Record<string,string>={queued:'In the queue',running:'Collecting your records',ready:'Ready to download',failed:'Needs attention',expired:'File expired',cancelled:'Removed'};
+export function DataExports({token,mfa}:{token:string;mfa:boolean}){
+ const [jobs,setJobs]=useState<ExportJob[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[action,setAction]=useState<{id:string;kind:'download'|'retry'}|null>(null);
+ const alive=useRef(true);
+ useEffect(()=>{alive.current=true;void refresh();return()=>{alive.current=false;};},[token]);
+ async function refresh(){try{const r=await api<Exports>('auth/privacy/exports',token);if(alive.current){setJobs(r.items);setError('');}}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Unable to load exports.');}}
+ async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget,values=new FormData(form),selected=action;setBusy(true);setError('');setNotice('');
+  const body={password:values.get('password'),code:values.get('code')||undefined};
+  try{
+   if(selected?.kind==='download'){
+    const r=await fetch(`/api/auth/privacy/exports/${selected.id}/download`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(body),signal:AbortSignal.timeout(120000)});
+    if(r.status===401)window.dispatchEvent(new CustomEvent('solace-session-invalid',{detail:token}));
+    if(!r.ok||r.headers.get('content-type')!=='application/gzip'){const b=await r.json().catch(()=>null);throw new ApiError(r.status,b?.error||'Your file could not be downloaded.');}
+    const blob=await r.blob();if(!alive.current)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`solace-personal-data-${selected.id}.jsonl.gz`;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),30000);setNotice('Download prepared. Unzip the file to read its JSON Lines records. Keep your personal copy somewhere private.');
+   }else{await api(selected?`auth/privacy/exports/${selected.id}/retry`:'auth/privacy/exports',token,{method:'POST',body});if(alive.current)setNotice(selected?'Export resumed. Refresh to check its progress.':'Your export is in the queue. You can leave this page and return later.');}
+   form.reset();setAction(null);await refresh();
+  }catch(e){if(alive.current)setError(e instanceof Error?e.message:'Unable to prepare your export.');}finally{if(alive.current)setBusy(false);}
+ }
+ async function remove(id:string){setBusy(true);setError('');try{await api(`auth/privacy/exports/${id}/cancel`,token,{method:'POST',body:{}});setAction(null);setNotice('Your export was removed and can no longer be downloaded.');await refresh();}catch(e){setError(e instanceof Error?e.message:'Unable to remove export.');}finally{setBusy(false);}}
+ const active=jobs.some(j=>['queued','running','ready','failed'].includes(j.status));
+ const credentials=<><label>Current password<input type="password" name="password" required minLength={12} maxLength={128} autoComplete="current-password"/></label>{mfa&&<label>Fresh authenticator or unused recovery code<input name="code" required minLength={6} maxLength={39} autoComplete="one-time-code"/><span className="form-caption">Use a new code for each request, retry or download.</span></label>}</>;
+ return <div className="account-panel data-exports"><Download className="privacy-icon"/><h3>Your story, in your hands.</h3><p className="form-caption">A private copy of your profile, authored messages, support requests, preferences, invitations, membership and Places records. Credentials, staff notes and other members’ private submissions are excluded.</p>
+ {error&&<p className="account-error" role="alert">{error}</p>}{notice&&<p className="account-notice" role="status">{notice}</p>}
+ <div className="export-heading"><span className="form-caption">YOUR PRIVATE EXPORTS</span><button className="outline-button" type="button" disabled={busy} onClick={()=>{void refresh();}} aria-label="Refresh exports"><RefreshCw size={15}/> Refresh</button></div>
+ <div className="export-jobs">{jobs.slice(0,5).map(j=><article className="export-job" key={j.id}><div className="export-job-title">{j.status==='ready'?<FileCheck2 size={19}/>:<Clock3 size={19}/>}<strong>{labels[j.status]||j.status}</strong></div><p className="form-caption">Requested {new Date(j.createdAt).toLocaleString()}</p>{['queued','running','ready','failed'].includes(j.status)&&<><p className="form-caption">{j.completedStores} of {j.totalStores} stores · {j.records.toLocaleString()} records collected</p><progress aria-label="Account stores collected" value={j.completedStores} max={j.totalStores}/><p className="form-caption">Expires {new Date(j.expiresAt).toLocaleString()} · JSONL / Gzip</p>{j.error&&<p className="account-error">{j.error}</p>}<div className="export-actions">{j.status==='ready'&&<button className="primary-button" type="button" disabled={busy} onClick={()=>setAction({id:j.id,kind:'download'})}><Download size={15}/> Download file</button>}{j.status==='failed'&&j.canRetry&&<button className="outline-button" type="button" disabled={busy} onClick={()=>setAction({id:j.id,kind:'retry'})}>Retry collection</button>}<button className="outline-button" type="button" disabled={busy} onClick={()=>{void remove(j.id);}}>{['queued','running'].includes(j.status)?'Cancel export':'Remove file'}</button></div></>}</article>)}</div>
+ {(!active||action)&&<form onSubmit={e=>{void submit(e);}} className="export-confirmation"><h4>{action?.kind==='download'?'Confirm your private download':action?'Resume your export':'Prepare my personal data'}</h4>{credentials}<button className="primary-button" disabled={busy}>{busy?'Working…':action?.kind==='download'?'Confirm & download':action?'Confirm & retry':'Create background export'}</button>{action&&<button className="outline-button" type="button" disabled={busy} onClick={()=>setAction(null)}>Go back</button>}</form>}
+ <p className="form-caption">Collected in the background, with a consistent snapshot in each store. Refresh to check progress. Encrypted temporary files expire 24 hours after the request. Files above the safety limits need a managed export through support.</p></div>;
+}

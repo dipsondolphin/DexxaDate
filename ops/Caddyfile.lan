@@ -1,0 +1,12 @@
+{
+	admin off
+	auto_https disable_redirects
+	default_sni {$SOLACE_HOST}
+	skip_install_trust
+}
+
+https://{$SOLACE_HOST} {
+	tls internal
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080
+}

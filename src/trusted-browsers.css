@@ -1,0 +1,35 @@
+.trusted-browsers {
+  margin-block: 20px;
+  border-color: #d5a3bf42;
+  background: radial-gradient(ellipse at top right, #7f4e733a, transparent 65%), #231b2a;
+}
+.browser-heading,
+.browser-record-title,
+.browser-current { display: flex; align-items: center; gap: 10px; }
+.browser-heading h3 { margin: 4px 0 0; font-size: 21px; }
+.browser-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border: 1px solid #e3adc35c;
+  border-radius: 12px;
+  color: #edbbc5;
+  background: #dfadbf16;
+}
+.trusted-browsers .form-caption { color: #cbb7d3; }
+.browser-record {
+  margin-block: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #201725;
+}
+.browser-record-title { flex-wrap: wrap; overflow-wrap: anywhere; }
+.browser-record-title svg { color: #e0afbf; flex-shrink: 0; }
+.browser-current { color: #badac9; font-size: 13px; }
+.browser-current svg { flex-shrink: 0; }
+.trusted-browsers button,
+.browser-enrollment input:not([type=checkbox]) { min-height: 44px; }
+.browser-enrollment input { color-scheme: dark; }
+.browser-cancel { margin-top: 10px; }

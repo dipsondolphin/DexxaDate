@@ -1,0 +1,7 @@
+import{readFile,readdir,writeFile}from'node:fs/promises';import{createHash}from'node:crypto';
+const directory=process.argv[2]??'dist';
+if(!['dist','dist-core'].includes(directory))throw new Error('Unsupported web output directory');
+const root=new URL('../'+directory+'/',import.meta.url),assets=(await readdir(new URL('assets/',root))).map(name=>'/assets/'+name),version=createHash('sha256').update(assets.join('|')+await readFile(new URL('index.html',root),'utf8')).digest('hex').slice(0,12);
+const files=['/','/manifest.webmanifest','/icon.svg',...assets];
+await writeFile(new URL('sw.js',root),`const CACHE='solace-shell-${version}';const ASSETS=${JSON.stringify(files)};self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));});self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('solace-shell-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;if(event.request.mode==='navigate'){event.respondWith(fetch(event.request).catch(()=>caches.match('/')));return;}if(ASSETS.includes(url.pathname))event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request)));});`);
+console.log('Offline shell generated; account/API responses are never cached.');

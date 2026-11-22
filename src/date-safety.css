@@ -1,0 +1,129 @@
+.date-safety {
+  display: grid;
+  gap: 16px;
+  margin-block: 26px 32px;
+}
+
+.date-safety-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: clamp(20px, 4vw, 35px);
+  border: 1px solid #d8acc735;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at top right, #8c506c49, transparent 70%), #241b2b;
+}
+
+.date-safety-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #e0afbb50;
+  border-radius: 14px;
+  color: #f2c0c6;
+  background: #d9a4bd19;
+}
+
+.date-safety-banner h3 {
+  margin: 6px 0 10px;
+  font: 500 clamp(21px, 4vw, 30px)/1.2 Manrope, sans-serif;
+}
+
+.date-safety-banner p:last-child,
+.date-safety-note,
+.date-followup {
+  margin: 0;
+  color: #d3bdde;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.date-tabs { margin: 0; }
+.date-tabs button,
+.date-actions button,
+.date-refresh,
+.date-form button,
+.date-contact-row button { min-height: 44px; }
+.date-tabs button[aria-pressed="true"] {
+  color: #f2c7cb;
+  border-color: #d8a4b380;
+  background: #c28caa19;
+}
+
+.date-safety-note,
+.date-privacy { display: flex; align-items: flex-start; gap: 8px; }
+.date-safety-note svg,
+.date-privacy svg { flex-shrink: 0; margin-top: 2px; color: #d8a4b3; }
+.date-contact-grid,
+.date-plan-list { display: grid; gap: 14px; min-width: 0; }
+.date-contact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.date-contact-list { grid-column: 1 / -1; }
+.date-form { min-width: 0; }
+.date-form h4,
+.date-plan h4,
+.date-contact-list h4 { margin: 0 0 6px; font-size: 16px; overflow-wrap: anywhere; }
+.date-form .form-caption,
+.date-plan .form-caption { color: #bda9c7; }
+.date-form input:not([type=checkbox]),
+.date-form select {
+  min-width: 0;
+  min-height: 44px;
+  color-scheme: dark;
+  background: #1b1422;
+}
+.date-form select option { color: #f0e2ef; background: #21192a; }
+.date-form .safety-checkbox input { flex-shrink: 0; }
+.date-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.date-times label { min-width: 0; }
+.date-code {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.date-code code { color: #f1c9d0; overflow-wrap: anywhere; user-select: all; }
+.date-code small,
+.date-contact-row small { display: block; color: #bda9c7; font-size: 12px; }
+.date-plan {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #d1a9c527;
+  border-radius: 16px;
+  background: #211928;
+}
+.date-plan-title,
+.date-contact-row,
+.date-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.date-plan-title,
+.date-contact-row { justify-content: space-between; }
+.date-contact-row { border-top: 1px solid var(--border); padding: 12px 0; overflow-wrap: anywhere; }
+.date-venue,
+.date-privacy { color: #d5bedc; font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.date-plan dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
+.date-plan dt { color: #bda9c7; font-size: 11px; }
+.date-plan dd { margin: 4px 0 0; font-size: 13px; }
+.date-status.missed { color: #ffd6ab; border-color: #e9b58165; }
+.date-status.checked_in { color: #b8e4c8; }
+.date-refresh { justify-self: start; }
+
+@media (max-width: 600px) {
+  .date-contact-grid,
+  .date-times { grid-template-columns: minmax(0, 1fr); }
+  .date-times { gap: 0; }
+  .date-safety-banner { gap: 12px; }
+  .date-safety-icon { width: 38px; height: 38px; }
+}
+.date-venue-suggestions{margin-block:16px}
+.date-venue-suggestions summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;color:#edc6dc}
+.date-venue-suggestions article{padding-block:12px;border-block-start:1px solid var(--border);overflow-wrap:anywhere}
+.date-venue-suggestions button{min-height:44px}

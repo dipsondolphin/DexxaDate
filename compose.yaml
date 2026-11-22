@@ -1,0 +1,324 @@
+name: solace
+services:
+  web:
+    build:
+      context: .
+      args:
+        SOLACE_RELEASE: ${SOLACE_RELEASE:-core}
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+    mem_limit: 128m
+    networks: [edge]
+  gateway:
+    image: node:24-alpine
+    command: ["node", "/app/services/gateway.mjs"]
+    volumes: ["./services:/app/services:ro", "./shared:/app/shared:ro"]
+    environment:
+      NETWORK_RISK_DATA_FILE: ${NETWORK_RISK_DATA_FILE:-}
+      NETWORK_RISK_EDGE_IP: ${NETWORK_RISK_EDGE_IP:-}
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      PROFILE_URL: http://profiles:4103
+      RELATIONSHIP_URL: http://relationships:4102
+      REFERRAL_URL: http://referrals:4104
+      MEMBERSHIP_URL: http://membership:4105
+      GLOBAL_URL: http://global:4106
+      HOSPITALITY_URL: http://hospitality:4107
+      HOST: 0.0.0.0
+      SERVICE: gateway
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [edge,services]
+  auth:
+    image: node:24-alpine
+    command: ["node", "/app/services/auth.mjs"]
+    volumes: ["./services:/app/services:ro", "./shared:/app/shared:ro", "auth-data:/data"]
+    environment:
+      NOTIFICATION_ENCRYPTION_KEY: ${NOTIFICATION_ENCRYPTION_KEY:-}
+      NOTIFICATION_EMAIL_MODE: ${NOTIFICATION_EMAIL_MODE:-disabled}
+      NOTIFICATION_LIVE_ENABLED: ${NOTIFICATION_LIVE_ENABLED:-false}
+      NOTIFICATION_PUBLIC_URL: ${NOTIFICATION_PUBLIC_URL:-}
+      NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-}
+      RESEND_NOTIFICATION_KEY: ${RESEND_NOTIFICATION_KEY:-}
+      IDENTITY_MODE: ${IDENTITY_MODE:-off}
+      IDENTITY_LIVE_ENABLED: ${IDENTITY_LIVE_ENABLED:-false}
+      IDENTITY_PUBLIC_URL: ${IDENTITY_PUBLIC_URL:-}
+      IDENTITY_COUNTRIES: ${IDENTITY_COUNTRIES:-}
+      IDENTITY_FINGERPRINT_KEY: ${IDENTITY_FINGERPRINT_KEY:-}
+      STRIPE_IDENTITY_SECRET_KEY: ${STRIPE_IDENTITY_SECRET_KEY:-}
+      STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
+      AUTH_EMAIL_MODE: ${AUTH_EMAIL_MODE:-disabled}
+      AUTH_EMAIL_KEY: ${AUTH_EMAIL_KEY:-}
+      PRIVACY_EXPORT_KEY: ${PRIVACY_EXPORT_KEY:-}
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:-}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      DB_PATH: /data/auth.sqlite
+      PROFILE_URL: http://profiles:4103
+      RELATIONSHIP_URL: http://relationships:4102
+      REFERRAL_URL: http://referrals:4104
+      MEMBERSHIP_URL: http://membership:4105
+      HOSPITALITY_URL: http://hospitality:4107
+      HOST: 0.0.0.0
+      SERVICE: auth
+    restart: unless-stopped
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services, identity-egress, mail-egress]
+  profiles:
+    build:
+      context: .
+      dockerfile: Dockerfile.profiles
+    command: ["node", "/app/services/profiles.mjs"]
+    volumes: ["./services:/app/services:ro", "./shared:/app/shared:ro", "profile-data:/data"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      MEMBERSHIP_URL: http://membership:4105
+      DB_PATH: /data/profiles.sqlite
+      RELATIONSHIP_URL: http://relationships:4102
+      MEDIA_ENCRYPTION_KEY: ${MEDIA_ENCRYPTION_KEY:-}
+      REFERRAL_URL: http://referrals:4104
+      HOST: 0.0.0.0
+      SERVICE: profiles
+    restart: unless-stopped
+    mem_limit: 768m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  relationships:
+    build:
+      context: .
+      dockerfile: Dockerfile.relationships
+    command: ["node", "/app/services/relationships.mjs"]
+    volumes: ["./services:/app/services:ro", "./shared:/app/shared:ro", "relationship-data:/data"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      DB_PATH: /data/relationships.sqlite
+      CHAT_PHOTO_ENCRYPTION_KEY: ${CHAT_PHOTO_ENCRYPTION_KEY:-}
+      VOICE_ENCRYPTION_KEY: ${VOICE_ENCRYPTION_KEY:-}
+      CALLS_MODE: ${CALLS_MODE:-off}
+      CALLS_LIVE_ENABLED: ${CALLS_LIVE_ENABLED:-false}
+      CALLS_PUBLIC_URL: ${CALLS_PUBLIC_URL:-}
+      CALLS_TURN_URLS: ${CALLS_TURN_URLS:-}
+      CALLS_TURN_SECRET: ${CALLS_TURN_SECRET:-}
+      CALLS_TURN_SEPARATE_CONFIRMED: ${CALLS_TURN_SEPARATE_CONFIRMED:-false}
+      CALLS_TURN_VALIDATED: ${CALLS_TURN_VALIDATED:-false}
+      CALLS_DIRECT_ENABLED: ${CALLS_DIRECT_ENABLED:-false}
+      CALLS_TEST_DIRECT_ENABLED: ${CALLS_TEST_DIRECT_ENABLED:-false}
+      PROFILE_URL: http://profiles:4103
+      MEMBERSHIP_URL: http://membership:4105
+      HOST: 0.0.0.0
+      SERVICE: relationships
+    restart: unless-stopped
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  referrals:
+    image: node:24-alpine
+    command: ["node", "/app/services/referrals.mjs"]
+    volumes: ["./services:/app/services:ro", "referral-data:/data"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      DB_PATH: /data/referrals.sqlite
+      PROFILE_URL: http://profiles:4103
+      RELATIONSHIP_URL: http://relationships:4102
+      HOST: 0.0.0.0
+      SERVICE: referrals
+    restart: unless-stopped
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  membership:
+    image: node:24-alpine
+    command: ["node", "/app/services/membership.mjs"]
+    volumes: ["./services:/app/services:ro", "./shared:/app/shared:ro", "membership-data:/data"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      DB_PATH: /data/membership.sqlite
+      RELATIONSHIP_URL: http://relationships:4102
+      BILLING_MODE: ${BILLING_MODE:-off}
+      BILLING_LIVE_ENABLED: ${BILLING_LIVE_ENABLED:-false}
+      BILLING_PRICES_APPROVED: ${BILLING_PRICES_APPROVED:-false}
+      BILLING_USD_ENABLED: ${BILLING_USD_ENABLED:-false}
+      BILLING_PUBLIC_URL: ${BILLING_PUBLIC_URL:-}
+      BILLING_COUNTRIES: ${BILLING_COUNTRIES:-}
+      BILLING_STRIPE_RECURRING_ENABLED: ${BILLING_STRIPE_RECURRING_ENABLED:-false}
+      BILLING_ENCRYPTION_KEY: ${BILLING_ENCRYPTION_KEY:-}
+      STRIPE_BILLING_SECRET_KEY: ${STRIPE_BILLING_SECRET_KEY:-}
+      STRIPE_BILLING_WEBHOOK_SECRET: ${STRIPE_BILLING_WEBHOOK_SECRET:-}
+      PAYSTACK_BILLING_SECRET_KEY: ${PAYSTACK_BILLING_SECRET_KEY:-}
+      PAYSTACK_BILLING_WEBHOOK_SECRET: ${PAYSTACK_BILLING_WEBHOOK_SECRET:-}
+      FLUTTERWAVE_BILLING_SECRET_KEY: ${FLUTTERWAVE_BILLING_SECRET_KEY:-}
+      FLUTTERWAVE_BILLING_WEBHOOK_HASH: ${FLUTTERWAVE_BILLING_WEBHOOK_HASH:-}
+      HOST: 0.0.0.0
+      SERVICE: membership
+      GLOBAL_URL: http://global:4106
+    restart: unless-stopped
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services, billing-egress]
+  global:
+    image: node:24-alpine
+    command: ["node", "/app/services/global.mjs"]
+    volumes: ["./services:/app/services:ro", "./shared:/app/shared:ro", "global-data:/data"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      DB_PATH: /data/global.sqlite
+      HOST: 0.0.0.0
+      SERVICE: global
+    restart: unless-stopped
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services,fx-egress]
+  hospitality:
+    image: node:24-alpine
+    command: ["node", "/app/services/hospitality.mjs"]
+    volumes: ["./services:/app/services:ro", "./shared:/app/shared:ro", "hospitality-data:/data"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+      RELATIONSHIP_URL: http://relationships:4102
+      HOSPITALITY_BOOKING_MODE: ${HOSPITALITY_BOOKING_MODE:-off}
+      HOSPITALITY_EVENTS_MODE: ${HOSPITALITY_EVENTS_MODE:-off}
+      DB_PATH: /data/hospitality.sqlite
+      HOST: 0.0.0.0
+      SERVICE: hospitality
+    restart: unless-stopped
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  privacy-erasure-worker:
+    image: node:24-alpine
+    command: ["node", "/app/scripts/erasure-worker.mjs", "--watch"]
+    volumes: ["./services:/app/services:ro", "./scripts:/app/scripts:ro"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  video-worker:
+    image: node:24-alpine
+    command: ["node", "/app/scripts/video-worker.mjs", "--watch"]
+    volumes: ["./services:/app/services:ro", "./scripts:/app/scripts:ro"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      PROFILE_URL: http://profiles:4103
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  privacy-export-worker:
+    image: node:24-alpine
+    command: ["node", "/app/scripts/export-worker.mjs", "--watch"]
+    volumes: ["./services:/app/services:ro", "./scripts:/app/scripts:ro"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  identity-worker:
+    image: node:24-alpine
+    command: ["node", "/app/scripts/identity-worker.mjs", "--watch"]
+    volumes: ["./services:/app/services:ro", "./scripts:/app/scripts:ro"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      AUTH_URL: http://auth:4101
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  billing-worker:
+    image: node:24-alpine
+    command: ["node", "/app/scripts/billing-worker.mjs", "--watch"]
+    volumes: ["./services:/app/services:ro", "./scripts:/app/scripts:ro"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      MEMBERSHIP_URL: http://membership:4105
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  notification-worker:
+    image: node:24-alpine
+    command: ["node", "/app/scripts/notification-worker.mjs", "--watch"]
+    volumes: ["./services:/app/services:ro", "./scripts:/app/scripts:ro"]
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      RELATIONSHIP_URL: http://relationships:4102
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+  auth-mail-worker:
+    image: node:24-alpine
+    profiles: [mail]
+    command: ["node", "/app/scripts/send-auth-mail.mjs", "--watch"]
+    volumes: ["./services:/app/services:ro", "./scripts:/app/scripts:ro", "auth-data:/data"]
+    environment:
+      AUTH_DB_PATH: /data/auth.sqlite
+      AUTH_EMAIL_MODE: ${AUTH_EMAIL_MODE:-disabled}
+      AUTH_EMAIL_KEY: ${AUTH_EMAIL_KEY:-}
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:-}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+    restart: unless-stopped
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [mail-egress]
+volumes:
+  auth-data:
+  profile-data:
+  relationship-data:
+  referral-data:
+  membership-data:
+  global-data:
+  hospitality-data:
+networks:
+  billing-egress:
+  identity-egress:
+  mail-egress:
+  fx-egress:
+  edge:
+  services:
+    internal: true

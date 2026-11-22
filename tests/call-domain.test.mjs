@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {callConfig,callCapabilities,turnConfiguration,validateDescription} from '../services/call-domain.mjs';
+export const sampleSdp=(kind='voice',type='host')=>'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=fingerprint:sha-256 '+Array(32).fill('AB').join(':')+'\r\na=ice-ufrag:abcd\r\na=ice-pwd:abcdefghijklmnopqrstuvwx\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=candidate:1 1 udp 123 192.0.2.10 5000 typ '+type+' raddr 192.168.1.1 rport 5001\r\n'+(kind==='video'?'m=video 9 UDP/TLS/RTP/SAVPF 96\r\n':'');
+test('calls stay off without activation and separately confirmed TURN; direct test mode is restricted to loopback',()=>{
+ assert.equal(callConfig({}).enabled,false);const env={CALLS_MODE:'live',CALLS_LIVE_ENABLED:'true',CALLS_PUBLIC_URL:'https://solace.example',CALLS_TURN_URLS:'turn:relay.example:3478?transport=udp,turns:relay.example:5349?transport=tcp',CALLS_TURN_SECRET:'FICTIONAL-TURN-SECRET-'.repeat(4),CALLS_TURN_SEPARATE_CONFIRMED:'true',CALLS_TURN_VALIDATED:'true'};
+ const cfg=callConfig(env);assert.equal(cfg.enabled,true);assert.equal(cfg.directAvailable,false);assert.equal(callCapabilities(cfg).recordsMedia,false);for(const override of [{CALLS_TURN_VALIDATED:'false'},{CALLS_TURN_SEPARATE_CONFIRMED:'false'},{CALLS_LIVE_ENABLED:'false'},{CALLS_PUBLIC_URL:'http://solace.example'},{CALLS_TURN_URLS:'turn:solace.example:3478?transport=udp'},{CALLS_TURN_URLS:'turn:127.0.0.1:3478?transport=udp'},{CALLS_TURN_SECRET:''}])assert.equal(callConfig({...env,...override}).enabled,false);
+ const testConfig={CALLS_MODE:'test',CALLS_TEST_DIRECT_ENABLED:'true',CALLS_PUBLIC_URL:'http://127.0.0.1:20908'};assert.equal(callConfig(testConfig).enabled,true);assert.equal(callConfig({...testConfig,CALLS_PUBLIC_URL:'https://solace.example'}).enabled,false);
+});
+test('TURN credentials are temporary HMAC credentials, and direct transport needs both consents',()=>{
+ const config=callConfig({CALLS_MODE:'live',CALLS_LIVE_ENABLED:'true',CALLS_PUBLIC_URL:'https://solace.example',CALLS_DIRECT_ENABLED:'true',CALLS_TURN_URLS:'turn:relay.example:3478?transport=udp',CALLS_TURN_SECRET:'FICTIONAL-TURN-SECRET-'.repeat(4),CALLS_TURN_SEPARATE_CONFIRMED:'true',CALLS_TURN_VALIDATED:'true'}),now=Date.now(),call={id:'fake-call',hard_end:now+600000,caller_direct:1,callee_direct:0};
+ const ice=turnConfiguration(config,call,'caller',now);assert.equal(ice.iceTransportPolicy,'relay');assert.ok(ice.expiresAt<=now+660000);assert.equal(ice.iceServers[0].credential,createHmac('sha1',config.turnSecret).update(ice.iceServers[0].username).digest('base64'));assert.ok(!JSON.stringify(ice).includes(config.turnSecret));assert.equal(turnConfiguration(config,{...call,callee_direct:1},'callee',now).iceTransportPolicy,'all');
+});
+test('signaling permits bounded encrypted audio/video only and protects relay-only candidates',()=>{
+ assert.equal(validateDescription('voice','offer',sampleSdp(),false),sampleSdp());assert.throws(()=>validateDescription('voice','offer',sampleSdp('video'),false));assert.throws(()=>validateDescription('video','answer',sampleSdp(),false));assert.throws(()=>validateDescription('voice','offer',sampleSdp(),true));const privateSdp=validateDescription('voice','offer',sampleSdp('voice','relay'),true);assert.ok(privateSdp.includes('raddr 0.0.0.0 rport 0'));assert.ok(!privateSdp.includes('192.168.1.1'));
+ for(const value of [sampleSdp().replace('UDP/TLS/RTP/SAVPF','RTP/AVP'),sampleSdp()+'m=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n','v=0\r\n','x'.repeat(48001)])assert.throws(()=>validateDescription('voice','offer',value,false));
+});

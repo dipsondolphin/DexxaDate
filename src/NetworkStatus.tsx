@@ -1,0 +1,3 @@
+import{useEffect,useState}from'react';
+import{T}from'./i18n';
+export function NetworkStatus(){const[offline,setOffline]=useState(!navigator.onLine);useEffect(()=>{const online=()=>setOffline(false),offline=()=>setOffline(true);window.addEventListener('online',online);window.addEventListener('offline',offline);return()=>{window.removeEventListener('online',online);window.removeEventListener('offline',offline);};},[]);return offline?<div className="network-banner" role="status"><T text="You are offline. Saved app screens remain available; account actions and current exchange rates need a connection."/></div>:null;}

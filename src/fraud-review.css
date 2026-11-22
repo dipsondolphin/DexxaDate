@@ -1,0 +1,42 @@
+.fraud-review .workflow-filters button[aria-pressed="true"] {
+  color: #f0c5ca;
+  border-color: #dca8b594;
+  background: #b8839e22;
+}
+
+.fraud-toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 16px;
+}
+.fraud-toolbar label { display: grid; gap: 7px; color: #d8c4df; font-size: 13px; }
+.fraud-toolbar select {
+  min-width: 160px;
+  min-height: 44px;
+  color-scheme: dark;
+  color: #f3e6f4;
+  background: #22192b;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px;
+}
+.fraud-toolbar select option { color: #f3e6f4; background: #22192b; }
+.fraud-review button { min-height: 44px; }
+.fraud-review .account-panel { min-width: 0; overflow-wrap: anywhere; }
+.fraud-signal button,
+.fraud-handoff { margin-top: 12px; }
+.fraud-evidence {
+  border: 1px solid #d8aac534;
+  border-radius: 12px;
+  padding: 14px;
+  background: #c18ba815;
+}
+.fraud-evidence p,
+.fraud-history p { color: #cfbad5; line-height: 1.65; margin: 6px 0 0; }
+.fraud-history { margin-top: 20px; }
+.fraud-history article { border-top: 1px solid var(--border); padding-block: 12px; }
+.fraud-history small { display: block; margin-top: 4px; color: #bca7c5; }
+
+.fraud-source-evidence { margin-top: 14px; }

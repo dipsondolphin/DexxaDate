@@ -1,0 +1,11 @@
+{
+ "categories":[{"id":"restaurant","name":"Restaurants & eateries"},{"id":"cafe","name":"Cafés & brunch"},{"id":"lounge","name":"Lounges"},{"id":"hotel","name":"Hotels & stays"},{"id":"bar","name":"Bars & rooftops"},{"id":"holiday","name":"Holidays & retreats"},{"id":"travel","name":"Travel experiences"},{"id":"activity","name":"Activities & classes"}],
+ "plans":[
+  {"id":"directory","name":"Directory","monthlyUsd":1900,"listingLimit":1,"commissionPercent":8,"features":["One reviewed city listing","Venue details & amenities","Availability and booking tools","Planned: partner booking notifications"]},
+  {"id":"venue-plus","name":"Venue Plus","monthlyUsd":4900,"listingLimit":5,"commissionPercent":5,"features":["Up to five reviewed listings","Planned: clearly labelled sponsored placement","Availability and booking tools","Planned: offers, packages and reporting"]},
+  {"id":"hospitality-pro","name":"Hospitality Pro","monthlyUsd":9900,"listingLimit":20,"commissionPercent":3,"features":["Up to twenty reviewed listings","Planned: multi-city portfolio tools","Planned: curated stay and holiday packages","Planned: booking integrations and account support"]}
+ ],
+ "checkoutEnabled":false,
+ "realBookingsEnabled":false,
+ "pricingNotice":"Illustrative partner pricing and commissions. Subscriptions, payments and real-business booking integrations are not active."
+}

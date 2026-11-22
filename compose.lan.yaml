@@ -1,0 +1,14 @@
+services:
+  auth:
+    environment:
+      AUTH_EMAIL_MODE: disabled
+      IDENTITY_MODE: "off"
+      NOTIFICATION_EMAIL_MODE: disabled
+  membership:
+    environment:
+      BILLING_MODE: "off"
+  https-edge:
+    ports: !override
+      - "${SOLACE_HOST}:8443:443"
+    volumes:
+      - ./ops/Caddyfile.lan:/etc/caddy/Caddyfile:ro

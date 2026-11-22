@@ -1,0 +1,3 @@
+// Only the isolated browser-QA build imports this source. No device permissions.
+export const syntheticVoiceCapture=true;
+export async function captureVoiceMedia(){const context=new AudioContext(),tone=context.createOscillator(),gain=context.createGain(),destination=context.createMediaStreamDestination();gain.gain.value=.03;tone.frequency.value=440;tone.connect(gain);gain.connect(destination);tone.start();await context.resume();const stream=destination.stream;for(const track of stream.getTracks()){const stop=track.stop.bind(track);let ended=false;track.stop=()=>{stop();if(!ended){ended=true;tone.stop();void context.close();}};}return stream;}

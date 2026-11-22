@@ -1,0 +1,74 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {fixtureToken} from './identity-fixture.mjs';
+import {hotp} from '../services/mfa-crypto.mjs';
+import {privateExport} from '../services/privacy-export.mjs';
+
+test('private cross-service export, versioned preferences and reversible deletion access controls',{timeout:45000},async t=>{
+ const directory=await mkdtemp(path.join(tmpdir(),'solace-privacy-')),secret=randomBytes(48).toString('hex'),key=randomBytes(32).toString('hex'),children=[];
+ const ports={gateway:19700,auth:19701,relationships:19702,profiles:19703,referrals:19704,membership:19705,global:19706,hospitality:19707};let db,rel;
+ t.after(async()=>{db?.close();rel?.close();const exits=children.filter(c=>c.exitCode===null&&c.signalCode===null).map(c=>new Promise(r=>c.once('exit',r)));children.forEach(c=>c.kill());await Promise.all(exits);assert.ok(path.resolve(directory).startsWith(path.resolve(tmpdir())+path.sep+'solace-privacy-'));await rm(directory,{recursive:true,force:true});});
+ async function start(service){const env={...process.env,TOKEN_SECRET:secret,MFA_ENCRYPTION_KEY:key,AUTH_EMAIL_KEY:key,AUTH_EMAIL_MODE:'local',AUTH_PUBLIC_URL:'http://127.0.0.1:19700',HOST:'127.0.0.1',PORT:String(ports[service]),DB_PATH:path.join(directory,service+'.sqlite'),AUTH_URL:'http://127.0.0.1:19701',PROFILE_URL:'http://127.0.0.1:19703',RELATIONSHIP_URL:'http://127.0.0.1:19702',REFERRAL_URL:'http://127.0.0.1:19704',MEMBERSHIP_URL:'http://127.0.0.1:19705',GLOBAL_URL:'http://127.0.0.1:19706',HOSPITALITY_URL:'http://127.0.0.1:19707'};
+  const child=spawn(process.execPath,[`services/${service}.mjs`],{windowsHide:true,stdio:['ignore','pipe','pipe'],env});children.push(child);let error='';child.stderr.on('data',v=>error+=v);
+  for(let i=0;i<120;i++){try{if((await fetch(`http://127.0.0.1:${ports[service]}/health`)).ok)return child;}catch{}if(child.exitCode!==null)throw Error(error);await new Promise(r=>setTimeout(r,25));}throw Error(error||'Service did not start');
+ }
+ let auth=await start('auth');await start('relationships');let profiles=await start('profiles');for(const name of ['referrals','membership','global','hospitality','gateway'])await start(name);
+ async function call(route,token,body,method=body?'POST':'GET'){const response=await fetch('http://127.0.0.1:19700/api/'+route,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return{status:response.status,data:await response.json()};}
+ const first={email:'privacy-first@example.test',password:'Fictional-privacy-password-2026!',gender:'woman',age:30},second={...first,email:'privacy-other@example.test',gender:'man'};
+ let token=(await call('auth/register',null,first)).data.token;const other=(await call('auth/register',null,second)).data.token,sub=JSON.parse(Buffer.from(token.split('.')[0],'base64url')).sub,otherSub=JSON.parse(Buffer.from(other.split('.')[0],'base64url')).sub;
+ fixtureToken(directory,secret,{sub,gender:'woman',verified:true});fixtureToken(directory,secret,{sub:otherSub,gender:'man',verified:true});
+ for(const [who,name,details] of [[token,'Own privacy fixture',{city:'Lagos',allergies:'OWN PRIVATE ALLERGY'}],[other,'Other privacy fixture',{city:'Lagos',allergies:'OTHER PRIVATE ALLERGY'}]])assert.equal((await call('profiles/me',who,{name,bio:'Fictional privacy integration test member.',details,sharedFields:['city']},'PUT')).status,200);
+ const connection=(await call('relationships/connections',token,{recipient:otherSub})).data.id;assert.ok(connection);await call(`relationships/connections/${connection}/accept`,other,{});
+ await call(`relationships/connections/${connection}/messages`,token,{text:'OWN AUTHORED MESSAGE',clientId:'privacy-first-hello'});await call(`relationships/connections/${connection}/messages`,other,{text:'OTHER AUTHORED MESSAGE',clientId:'privacy-other-reply'});
+ await call(`relationships/connections/${connection}/report`,token,{reason:'other',details:'OWN SUBMITTED REPORT'});await call(`relationships/connections/${connection}/report`,other,{reason:'other',details:'OTHER PRIVATE REPORT'});
+ await call('relationships/support/tickets',token,{category:'account',subject:'Own private request',body:'OWN PRIVATE SUPPORT BODY'});await call('relationships/support/tickets',other,{category:'account',subject:'Other private request',body:'OTHER PRIVATE SUPPORT BODY'});
+ rel=new DatabaseSync(path.join(directory,'relationships.sqlite'));rel.prepare('INSERT INTO operations_audit(actor,role,event,reference,note,created_at) VALUES(?,?,?,?,?,?)').run(sub,'admin','fixture','test','INTERNAL REVIEW NOTE',new Date().toISOString());
+ await call('membership/checkout-intents',token,{plan:'plus',currency:'USD',cycle:'monthly',provider:'stripe',country:'US'});
+ await call('hospitality/partners/application',token,{businessName:'Own fixture business',email:'business@example.test',country:'NG'});
+ const venue=await call('hospitality/partners/venues',token,{name:'Own fixture venue',city:'Lagos',country:'NG',category:'cafe',description:'A fictional private business draft.',priceUsd:1000,amenities:['Quiet seating']});assert.equal(venue.status,200);
+ const code=(await call('referrals/me',token)).data.code,invited=(await call('auth/register',null,{...first,email:'private-invitee@example.test',referralCode:code})).data.token;await call('referrals/me',invited);
+ let preferences=(await call('auth/privacy',token)).data;assert.equal(preferences.version,0);assert.ok(preferences.purposes.every(p=>!p.granted));
+ const update={version:0,noticeVersion:preferences.noticeVersion,choices:{optional_email_updates:true,optional_product_analytics:false}};
+ assert.equal((await call('auth/privacy/consents',token,{...update,noticeVersion:'outdated'},'PUT')).status,400);
+ assert.equal((await call('auth/privacy/consents',token,update,'PUT')).status,200);assert.equal((await call('auth/privacy/consents',token,update,'PUT')).status,409);
+ preferences=(await call('auth/privacy',token)).data;assert.equal(preferences.preferenceHistory.length,1);assert.equal((await call('auth/privacy',other)).data.preferenceHistory.length,0);
+ assert.equal((await call('auth/privacy/export',token,{})).status,400);assert.equal((await call('auth/privacy/export',token,{password:'Wrong-current-password!'})).status,403);
+ for(const service of ['auth','profiles','relationships','referrals','membership','hospitality']){const connection=new DatabaseSync(path.join(directory,service+'.sqlite'));try{assert.equal(privateExport(connection,service,sub).complete,true,service);}finally{connection.close();}}
+ let exported=await call('auth/privacy/export',token,{password:first.password,account:otherSub});assert.equal(exported.status,200,JSON.stringify(exported.data));assert.equal(exported.data.account,sub);assert.equal(exported.data.complete,true);assert.equal(Object.keys(exported.data.services).length,6);
+ const serialized=JSON.stringify(exported.data);for(const text of ['OWN PRIVATE ALLERGY','OWN AUTHORED MESSAGE','OWN SUBMITTED REPORT','OWN PRIVATE SUPPORT BODY','Own fixture venue'])assert.ok(serialized.includes(text),text);
+ for(const text of ['OTHER PRIVATE ALLERGY','OTHER AUTHORED MESSAGE','OTHER PRIVATE REPORT','OTHER PRIVATE SUPPORT BODY','INTERNAL REVIEW NOTE','private-invitee@example.test','token_hash','code_hash','payload','salt'])assert.ok(!serialized.includes(text),text);
+ assert.equal(exported.data.services.auth.account[0].email,first.email);assert.equal(exported.data.services.referrals.invitations.length,1);
+ const serviceToken=fixtureToken(directory,secret,{sub:'privacy-service',scope:'privacy-export',account:sub});assert.equal((await call('profiles/internal/privacy-export',serviceToken)).status,403);
+ const direct=await fetch('http://127.0.0.1:19703/internal/privacy-export',{headers:{Authorization:'Bearer '+token}});assert.equal(direct.status,403);
+ const exit=new Promise(r=>profiles.once('exit',r));profiles.kill();await exit;const unavailable=await call('auth/privacy/export',token,{password:first.password});assert.equal(unavailable.status,503);assert.equal(unavailable.data.services,undefined);profiles=await start('profiles');
+ db=new DatabaseSync(path.join(directory,'auth.sqlite'));const large=db.prepare('INSERT INTO auth_audit(account,event,reference,created_at) VALUES(?,?,?,?)');db.exec('BEGIN');for(let i=0;i<1001;i++)large.run(otherSub,'oversize-fixture','',new Date().toISOString());db.exec('COMMIT');
+ assert.equal((await call('auth/privacy/export',other,{password:second.password})).status,409);db.prepare("DELETE FROM auth_audit WHERE account=? AND event='oversize-fixture'").run(otherSub);
+ for(let i=0;i<4;i++)assert.equal((await call('auth/privacy/export',other,{password:second.password})).status,200);
+ assert.equal((await call('auth/privacy/export',other,{password:second.password})).status,429);
+ // MFA is fresh per sensitive operation, and factor failures commit their counters.
+ const setup=(await call('auth/mfa/setup',token,{password:first.password})).data,enabled=(await call('auth/mfa/enable',token,{password:first.password,code:hotp(setup.secret,Math.floor(Date.now()/30000))})).data;
+ assert.ok(enabled.session?.token);const beforeMfa=token;token=enabled.session.token;const recovery=enabled.recoveryCodes;
+ assert.equal((await call('auth/privacy/export',token,{password:first.password,code:'bad'})).status,403);
+ assert.equal(db.prepare('SELECT failures FROM mfa_failures WHERE account=?').get(sub).failures,1);
+ exported=await call('auth/privacy/export',token,{password:first.password,code:recovery[0]});assert.equal(exported.status,200);assert.ok(!JSON.stringify(exported.data).includes(setup.secret));assert.ok(!JSON.stringify(exported.data).includes(recovery[1]));
+ assert.ok(db.prepare("SELECT 1 FROM auth_audit WHERE account=? AND event='mfa.verified' AND reference='privacy_controls'").get(sub));
+ assert.equal((await call('auth/privacy/deletion',token,{password:first.password,code:recovery[1],confirmation:'wrong'})).status,400);
+ const deleted=await call('auth/privacy/deletion',token,{password:first.password,code:recovery[1],confirmation:'REQUEST ACCOUNT DELETION'});assert.equal(deleted.status,200);assert.equal(deleted.data.erasureComplete,false);assert.equal(deleted.data.accountAccessDisabled,true);
+ for(const stale of [token,beforeMfa])for(const route of ['auth/privacy','profiles/me','relationships/connections','referrals/me','membership/me','hospitality/bookings'])assert.equal((await call(route,stale)).status,401,route);
+ assert.equal((await call('auth/login',null,first)).status,403);assert.ok(!(await call('profiles/discovery',other)).data.items.some(p=>p.id===sub));
+ const outboxBefore=db.prepare('SELECT count(*) AS n FROM auth_mail').get().n;await call('auth/password/forgot',null,{email:first.email});assert.equal(db.prepare('SELECT count(*) AS n FROM auth_mail').get().n,outboxBefore);
+ assert.equal((await call('auth/register',null,first)).status,409);
+ assert.equal((await call('relationships/connections',other,{recipient:sub})).status,403);
+ assert.equal((await call('auth/privacy/deletion/cancel',null,{email:first.email,password:'Wrong-current-password!'})).status,403);
+ assert.equal((await call('auth/privacy/deletion/cancel',null,{email:first.email,password:first.password,code:recovery[0]})).status,403);
+ const authExit=new Promise(r=>auth.once('exit',r));auth.kill();await authExit;auth=await start('auth');assert.equal((await call('auth/login',null,first)).status,403);
+ const cancelled=await call('auth/privacy/deletion/cancel',null,{email:first.email,password:first.password,code:recovery[2]});assert.equal(cancelled.status,200);assert.equal(cancelled.data.signInRequired,true);assert.equal((await call('profiles/me',token)).status,401);
+ const login=(await call('auth/login',null,first)).data;assert.equal(login.mfaRequired,true);const fresh=await call('auth/login/mfa',null,{challenge:login.challenge,code:recovery[3]});assert.equal(fresh.status,200);
+ assert.equal((await call('auth/privacy',fresh.data.token)).data.deletionRequests[0].status,'cancelled');assert.equal((await call('profiles/me',fresh.data.token)).data.details.allergies,'OWN PRIVATE ALLERGY');
+});

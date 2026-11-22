@@ -1,0 +1,10 @@
+FROM node:24-alpine
+RUN apk add --no-cache ffmpeg && mkdir -p /data && chown node:node /data
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY services ./services
+COPY shared ./shared
+RUN chmod -R a+rX services shared
+USER node
+CMD ["node", "/app/services/relationships.mjs"]

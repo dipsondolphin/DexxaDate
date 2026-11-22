@@ -1,0 +1,60 @@
+import {fixtureToken} from './identity-fixture.mjs';
+import{test}from'node:test';import assert from'node:assert/strict';import{spawn}from'node:child_process';import{DatabaseSync}from'node:sqlite';import{mkdtemp,rm}from'node:fs/promises';import{tmpdir}from'node:os';import path from'node:path';import{randomBytes,randomUUID}from'node:crypto';import{fileURLToPath}from'node:url';
+import {privateExport} from '../services/privacy-export.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+test('Free limits, premium filters, expiry, quotes and safe billing outages',{timeout:30000},async t=>{
+ const directory=await mkdtemp(path.join(tmpdir(),'solace-membership-')),secret=randomBytes(48).toString('hex'),children=[];
+ const ports={auth:18611,profiles:18613,relationships:18612,membership:18615,gateway:18610,referrals:18614};
+ t.after(async()=>{const exits=children.map(c=>c.exitCode!==null||c.signalCode!==null?Promise.resolve():new Promise(r=>c.once('exit',r)));for(const c of children)c.kill();await Promise.all(exits);await rm(directory,{recursive:true,force:true});});
+ async function start(service){const c=spawn(process.execPath,[`services/${service}.mjs`],{cwd:root,windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,TOKEN_SECRET:secret,PORT:String(ports[service]),HOST:'127.0.0.1',DB_PATH:path.join(directory,service+'.sqlite'),AUTH_URL:`http://127.0.0.1:${ports.auth}`,PROFILE_URL:`http://127.0.0.1:${ports.profiles}`,RELATIONSHIP_URL:`http://127.0.0.1:${ports.relationships}`,REFERRAL_URL:`http://127.0.0.1:${ports.referrals}`,MEMBERSHIP_URL:`http://127.0.0.1:${ports.membership}`}});children.push(c);let errors='';c.stderr.on('data',v=>errors+=v);for(let i=0;i<80;i++){try{if((await fetch(`http://127.0.0.1:${ports[service]}/health`)).ok)return c;}catch{}if(c.exitCode!==null)throw new Error(errors);await new Promise(r=>setTimeout(r,30));}throw new Error('Service startup failed: '+errors);}
+ await start('auth');const billing=await start('membership');await start('profiles');await start('relationships');await start('gateway');
+ const signed=payload=>fixtureToken(directory,secret,payload);
+ const woman=signed({sub:'w',gender:'woman',verified:true}),man=id=>signed({sub:id,gender:'man',verified:true});
+ async function call(route,{token=woman,body,method=body?'POST':'GET',direct=false}={}){const r=await fetch(`http://127.0.0.1:${direct?ports.membership:ports.gateway}/${direct?'':'api/'}${route}`,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});return{status:r.status,data:await r.json()};}
+ assert.equal((await call('membership/me')).data.plan,'free');
+ const search='membership/saved-searches', searchId=randomUUID(), searchRoute=search+'/'+searchId;
+ const searchBody={name:'Weekend in Lagos',filters:{city:' Lagos ',petPreference:'Dog'}};
+ assert.deepEqual((await call(search)).data,{canSave:false,limit:8,items:[]});
+ assert.equal((await call(searchRoute,{method:'PUT',body:searchBody})).status,403);
+ for(const id of['w','m1','m2','m3','m4','m5'])await call('profiles/me',{token:id==='w'?woman:man(id),method:'PUT',body:{name:id,bio:'A fictional verified test member.',details:{city:'Lagos',petPreference:'Dog person'},sharedFields:['city','petPreference']}});
+ assert.equal((await call('profiles?petPreference=Dog')).status,403);assert.equal((await call('profiles?city=Lagos')).status,200);
+ const ids=[];for(const id of['m1','m2','m3']){const result=await call('relationships/connections',{body:{recipient:id}});assert.equal(result.status,200);ids.push(result.data.id);}
+ assert.equal((await call('relationships/connections',{body:{recipient:'m1'}})).status,200);assert.equal((await call('membership/me')).data.used.dailyInterests,3);
+ assert.equal((await call('relationships/connections',{body:{recipient:'m4',plan:'elite'}})).status,403);
+ assert.equal((await call('membership/plan',{body:{plan:'elite'}})).status,404);
+ const preview=await call('membership/checkout-intents',{body:{plan:'plus',currency:'USD',cycle:'annual',provider:'stripe',amount:1,paid:true}});assert.equal(preview.status,200);assert.equal(preview.data.amount,8991);assert.equal(preview.data.entitlementsGranted,false);assert.equal((await call('membership/me')).data.plan,'free');
+ assert.equal((await call('membership/internal/consume',{body:{feature:'interest',references:['x']}})).status,404);
+ assert.equal((await call('internal/consume',{direct:true,body:{feature:'interest',references:['x']}})).status,403);
+ const service=signed({sub:'gateway-service',scope:'gateway',account:'discovery-quota-test'});
+ const consume=await call('internal/consume',{direct:true,token:service,body:{feature:'discovery',references:Array.from({length:21},(_,i)=>'p'+i)}});assert.equal(consume.data.allowed.length,20);
+ assert.equal((await call('internal/consume',{direct:true,token:service,body:{feature:'discovery',references:['p0','p20']}})).data.allowed.length,1);
+ // Test-only fixture; there is no API that grants a paid membership.
+ const fixture=new DatabaseSync(path.join(directory,'membership.sqlite'));
+ fixture.prepare('INSERT INTO memberships VALUES(?,?,?,?)').run('w','plus','active',new Date(Date.now()+60000).toISOString());
+ assert.equal((await call('membership/me')).data.plan,'plus');assert.equal((await call('profiles?petPreference=Dog')).status,200);assert.equal((await call('relationships/connections',{body:{recipient:'m4'}})).status,200);
+ const stored=await call(searchRoute,{method:'PUT',body:searchBody});
+ assert.equal(stored.status,200);
+ assert.deepEqual(stored.data.filters,{city:'Lagos',petPreference:'Dog'});
+ assert.deepEqual((await call(searchRoute,{method:'PUT',body:searchBody})).data,stored.data);
+ assert.equal((await call(searchRoute,{method:'PUT',body:{...searchBody,name:'Changed'}})).status,409);
+ assert.equal((await call(search+'/'+randomUUID(),{method:'PUT',body:{...searchBody,filters:{ethnicity:'private'}}})).status,400);
+ const stranger=man('m2');
+ assert.deepEqual((await call(search,{token:stranger})).data.items,[]);
+ assert.equal((await call(searchRoute,{method:'DELETE',token:stranger})).status,200);
+ assert.deepEqual((await call(search)).data.items,[stored.data]);
+ assert.deepEqual(privateExport(fixture,'membership','w').datasets.savedSearches[0].filters,stored.data.filters);
+ for(let i=0;i<7;i++)assert.equal((await call(search+'/'+randomUUID(),{method:'PUT',body:{...searchBody,name:'Another '+i}})).status,200);
+ assert.equal((await call(search+'/'+randomUUID(),{method:'PUT',body:searchBody})).status,409);
+ assert.equal((await call(searchRoute,{method:'PUT',body:searchBody})).status,200);
+ fixture.prepare('UPDATE memberships SET expires_at=? WHERE account=?').run('2020-01-01','w');fixture.close();
+ assert.equal((await call(search)).data.canSave,false);
+ assert.equal((await call(search)).data.items.length,8);
+ assert.equal((await call(searchRoute,{method:'PUT',body:searchBody})).status,403);
+ assert.equal((await call(searchRoute,{method:'DELETE'})).status,200);
+ assert.equal((await call(search)).data.items.length,7);
+ assert.equal((await call('membership/me')).data.plan,'free');assert.equal((await call('profiles?petPreference=Dog')).status,403);assert.equal((await call('relationships/connections',{body:{recipient:'m5'}})).status,403);
+ const exited=new Promise(r=>billing.once('exit',r));billing.kill();await exited;
+ assert.equal((await call('relationships/connections/'+ids[0]+'/block',{body:{}})).status,200);
+ assert.equal((await call('relationships/connections')).status,200);assert.equal((await call('profiles/me')).status,200);
+ assert.equal((await call('relationships/connections',{body:{recipient:'m5'}})).status,503);assert.equal((await call('profiles?city=Lagos')).status,503);
+});

@@ -1,0 +1,32 @@
+import {TrustedBrowsers} from './TrustedBrowsers';
+import {AccountEmail} from './AccountEmail';
+import {AccountMfa} from './AccountMfa';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {LockKeyhole,Monitor,RefreshCw,ShieldCheck} from 'lucide-react';
+import {api,type Session} from './api';
+type LoginSession={id:string;label:string;created_at:string;expires_at:number;current:boolean;remembered_browser?:string|null};
+const securityEventLabels: Record<string,string> = {
+ 'device.remembered': 'Browser remembered',
+ 'device.forgotten': 'Browser forgotten',
+ 'device.recognized_sign_in': 'Sign-in from a remembered browser',
+ 'device.unrecognized_sign_in': 'Sign-in from an unrecognized browser',
+ 'location.area_saved': 'Approximate area saved',
+ 'location.area_removed': 'Approximate area removed',
+ 'location.network_review_allowed': 'One-time network comparison allowed',
+};
+type SecurityEvent={id:number;event:string;reference:string;created_at:string};
+export function AccountSecurity({token,onSignedOut,onSessionRotated}:{token:string;onSessionRotated:(session:Session)=>void;onSignedOut:(message:string)=>void}){
+ const [sessions,setSessions]=useState<LoginSession[]>([]),[events,setEvents]=useState<SecurityEvent[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');const alive=useRef(true);
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+ async function load(){setBusy(true);setError('');try{const [s,e]=await Promise.all([api<LoginSession[]>('auth/sessions',token),api<SecurityEvent[]>('auth/security-events',token)]);if(alive.current){setSessions(s);setEvents(e);}}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Unable to load account security');}finally{if(alive.current)setBusy(false);}}
+ useEffect(()=>{void load();},[token]);
+ async function revoke(session:LoginSession){setBusy(true);setError('');setNotice('');try{await api(`auth/sessions/${session.id}`,token,{method:'DELETE'});if(session.current){onSignedOut('This session was revoked. Sign in again to continue.');return;}await load();if(alive.current)setNotice('Session revoked. It can no longer access account services.');}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Unable to revoke session');}finally{if(alive.current)setBusy(false);}}
+ async function submit(e:FormEvent<HTMLFormElement>,change=false){e.preventDefault();const form=e.currentTarget,f=new FormData(form);setError('');setNotice('');if(change&&f.get('newPassword')!==f.get('confirmPassword')){setError('The new passwords do not match.');return;}setBusy(true);try{await api(change?'auth/password':'auth/logout-all',token,{method:'POST',body:change?{currentPassword:f.get('currentPassword'),newPassword:f.get('newPassword')}:{password:f.get('currentPassword')}});form.reset();onSignedOut(change?'Password updated. Every session is signed out. Sign in with your new password.':'Every session is signed out. Sign in again to continue.');}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Unable to update account security');}finally{if(alive.current)setBusy(false);}}
+ return <section className="operations" id="account-security"><div className="section-heading"><div><p className="eyebrow">YOUR SPACE. YOUR CONTROL.</p><h2>Keep your account close.</h2></div><button className="outline-button" disabled={busy} onClick={load}><RefreshCw size={15}/>Refresh</button></div><div className="operations-banner"><ShieldCheck size={28}/><div><h3>Sessions you can close.</h3><p>Review your active sign-ins and revoke access on the server. Member sessions last one hour. Remembered browser names appear next to sign-ins associated with that browser.</p></div></div>{error&&<p role="alert" className="account-error">{error}</p>}{notice&&<p role="status" className="account-notice">{notice}</p>}
+ <TrustedBrowsers key={token} token={token} onSignedOut={onSignedOut} onChanged={load}/>
+ <AccountEmail token={token}/>
+ <AccountMfa token={token} onSignedOut={onSignedOut} onSessionRotated={onSessionRotated}/>
+ <div className="notification-list">{sessions.map(s=><article className="account-panel" key={s.id}><div className="operations-row"><h3><Monitor size={18}/> {s.remembered_browser || s.label}</h3><span className="status-pill">{s.current?'This session':'Active session'}</span></div><p className="form-caption">Started {new Date(s.created_at).toLocaleString()} · Expires {new Date(s.expires_at*1000).toLocaleTimeString()}<br/>Reference {s.id.slice(0,8)}</p><button className="outline-button" disabled={busy} onClick={()=>revoke(s)}>{s.current?'Sign out this session':'Revoke session'}</button></article>)}</div>
+ <div className="operations-layout"><div className="account-panel"><LockKeyhole size={24}/><h3>Sign out everywhere</h3><p className="form-caption">Confirm your password to revoke every active session, including this one.</p><form onSubmit={e=>submit(e)}><label>Current password<input type="password" name="currentPassword" autoComplete="current-password" required minLength={12} maxLength={128}/></label><button className="primary-button" disabled={busy}>Sign out everywhere</button></form></div><div className="account-panel"><LockKeyhole size={24}/><h3>Change your password</h3><p className="form-caption">Use 12–128 characters. Changing your password signs out every session. Email recovery is available when delivery is configured; authenticator MFA remains enabled.</p><form onSubmit={e=>submit(e,true)}><label>Current password<input type="password" name="currentPassword" autoComplete="current-password" required minLength={12} maxLength={128}/></label><label>New password<input type="password" name="newPassword" autoComplete="new-password" required minLength={12} maxLength={128}/></label><label>Confirm new password<input type="password" name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={128}/></label><button className="primary-button" disabled={busy}>Update password & sign out</button></form></div></div>
+ <div className="notification-list"><h3>Recent security activity</h3>{events.map(e=><article className="account-panel" key={e.id}><strong>{securityEventLabels[e.event] || e.event.replaceAll('.',' ').replaceAll('_',' ')}</strong><p className="form-caption">{new Date(e.created_at).toLocaleString()} · Reference {e.reference.slice(0,8)}</p></article>)}</div></section>;
+}

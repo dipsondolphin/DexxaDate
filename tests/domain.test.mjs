@@ -1,0 +1,11 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{initiateInterest,canSend,requireAdult,validateText}from'../services/domain.mjs';
+const woman={id:'w',gender:'woman',verified:true},man={id:'m',gender:'man',verified:true};
+test('men cannot initiate interest',()=>assert.throws(()=>initiateInterest(man,woman),{status:403}));
+test('unverified accounts cannot initiate',()=>assert.throws(()=>initiateInterest({...woman,verified:false},man),{status:403}));
+test('a verified woman initiates toward a verified man',()=>assert.equal(initiateInterest(woman,man).initiator,'w'));
+test('blocked profiles cannot interact',()=>assert.throws(()=>initiateInterest(woman,{...man,blocked:true}),{status:403}));
+test('mutual consent precedes messaging',()=>assert.throws(()=>canSend(woman,{initiator:'w',recipient:'m',status:'pending'}),{status:403}));
+test('only the initiating woman sends first',()=>{const c={initiator:'w',recipient:'m',status:'accepted',started:false};assert.throws(()=>canSend(man,c),{status:403});assert.equal(canSend(woman,c),true);assert.equal(canSend(man,{...c,started:true}),true);});
+test('nonparticipants cannot send messages',()=>assert.throws(()=>canSend({id:'other'},{initiator:'w',recipient:'m',status:'accepted',started:true}),{status:403}));
+test('age gate rejects minors and malformed ages',()=>{for(const age of[17,'25',NaN,121])assert.throws(()=>requireAdult(age));requireAdult(18);});
+test('message validation bounds payloads',()=>{assert.throws(()=>validateText(' '));assert.throws(()=>validateText('a'.repeat(2001)));assert.equal(validateText(' hello '),'hello');});

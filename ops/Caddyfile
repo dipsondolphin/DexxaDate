@@ -1,0 +1,10 @@
+{
+	admin off
+}
+
+{$SOLACE_HOST} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080 {
+		header_up X-Solace-Client-IP {http.request.remote.host}
+	}
+}

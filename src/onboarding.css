@@ -1,0 +1,60 @@
+.member-onboarding {
+    max-inline-size: 70rem;
+    margin-inline: auto;
+    display: grid;
+    gap: 1.25rem;
+}
+
+.onboarding-heading {
+    padding: clamp(1rem, 3vw, 2rem);
+    background: radial-gradient(ellipse at top right, #563b6352, transparent 70%), #1a1621;
+    border: 1px solid #e6acc82b;
+    border-radius: 1.25rem;
+}
+
+.onboarding-heading h2 { margin: 0 0 1rem; }
+.onboarding-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.onboarding-steps li {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-inline-size: 0;
+    color: #c0b2c6;
+    font-size: .8rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.onboarding-step-icon {
+    display: grid;
+    flex: 0 0 1.85rem;
+    block-size: 1.85rem;
+    place-items: center;
+    border: 1px solid #e6acc83b;
+    border-radius: 50%;
+}
+
+.onboarding-steps li[aria-current] { color: #fff0f7; font-weight: 650; }
+.onboarding-steps li[aria-current] .onboarding-step-icon { color: #291c2a; background: #f2c4d8; }
+.onboarding-basics { max-inline-size: 48rem; }
+.onboarding-basics h3, .onboarding-photo-progress h3 { margin-block: 0 .65rem; }
+.onboarding-privacy { display: flex; align-items: flex-start; gap: .65rem; color: #c0b2c6; font-size: .9rem; }
+.onboarding-privacy svg { flex: none; margin-block-start: .15rem; }
+.onboarding-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: .75rem 0; }
+.onboarding-photo-progress progress { display: block; inline-size: 100%; max-inline-size: 22rem; accent-color: #f2c4d8; }
+.identity-document-options { margin-block: 1rem; padding: 1rem; border-radius: .875rem; background: #e9a5cc10; }
+.identity-document-options ul { padding-inline-start: 1.15rem; margin-block: .45rem; }
+
+@media (max-width: 35rem) {
+    .onboarding-steps li { flex-direction: column; align-items: flex-start; }
+    .onboarding-step-icon { flex-basis: auto; inline-size: 1.85rem; }
+    .onboarding-basics .form-row { grid-template-columns: 1fr; }
+}

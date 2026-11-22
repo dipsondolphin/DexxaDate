@@ -1,0 +1,45 @@
+.core-release {
+    min-height: 100dvh;
+    background: radial-gradient(ellipse at 20% 0%, #34243570 0%, transparent 45%), var(--bg, #100e16);
+}
+
+.core-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 72px;
+    padding: 10px clamp(16px, 4vw, 60px);
+    border-bottom: 1px solid var(--border);
+    background: #15111bee;
+}
+
+.core-header .brand { margin: 0; white-space: nowrap; }
+.core-header .top-actions { gap: 10px; }
+.core-desktop-nav { display: flex; gap: 3px; }
+.core-desktop-nav .nav-item { width: auto; min-height: 44px; padding: 8px 12px; }
+.core-main { box-sizing: border-box; margin-inline: auto; max-width: 1240px; }
+.core-release:not(.core-member) .core-main { max-width: 1080px; }
+.core-release .account-shortcuts { margin-top: 12px; }
+.core-account-settings { margin: 0 0 24px; }
+.core-account-settings summary {
+    min-height: 44px;
+    width: fit-content;
+    padding: 12px 0;
+    color: #e3bfca;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .core-header { min-height: 64px; }
+    .core-desktop-nav { display: none; }
+    .core-member { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .core-member .mobile-bottom-nav { display: grid; }
+}
+
+@media (max-width: 760px) {
+    .core-header .brand { font-size: 24px; }
+    .core-release .auth-layout > .account-panel { grid-row: 1; }
+    .core-release .auth-story { padding: 24px; }
+}

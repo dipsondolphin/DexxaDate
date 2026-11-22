@@ -1,0 +1,1 @@
+export function paymentRecordText(receipt:{id:string;order_id:string;provider:string;mode:string;plan:string;amount:number;currency:string;starts_at:number;ends_at:number;status:string;paid_at:string}):string;

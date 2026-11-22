@@ -1,0 +1,4 @@
+{
+  "photo": {"maxInputBytes": 4194304, "maxOutputBytes": 1048576, "maxPixels": 12000000, "maxCount": 10, "minSharedCount": 3},
+  "video": {"maxDurationSeconds": 30, "maxOutputBytes": 2000000, "maxInputBytes": 33554432, "maxInputPixels": 9000000, "maxInputFrameRate": 60, "maxShortEdge": 480, "maxLongEdge": 854, "maxFrameRate": 24, "container": "mp4", "videoCodec": "h264", "audioCodec": "aac", "targetVideoBitrate": 430000, "targetAudioBitrate": 48000, "requiresServerProbe": true, "uploadActive": true}
+}
