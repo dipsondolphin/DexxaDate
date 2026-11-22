@@ -1,10 +1,11 @@
 FROM node:24-alpine
 RUN apk add --no-cache ffmpeg && mkdir -p /data && chown node:node /data
 WORKDIR /app
-COPY package*.json ./
+COPY --chmod=0644 package*.json ./
 RUN npm ci --omit=dev
 COPY services ./services
 COPY shared ./shared
 RUN chmod -R a+rX services shared
 USER node
+RUN node -e "JSON.parse(require('node:fs').readFileSync('/app/package.json', 'utf8'))"
 CMD ["node", "/app/services/relationships.mjs"]
