@@ -9,13 +9,22 @@ const stores = {
   membership:'memberships', global:'exchange_rates', hospitality:'venues',
 };
 
-function verifyDatabase(file, table, expected) {
+function rowCounts(db) {
+  const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name").all();
+  return tables.map(({name}) => {
+    const quoted = '"' + name.replaceAll('"', '""') + '"';
+    return [name, db.prepare('SELECT count(*) AS n FROM ' + quoted).get().n];
+  });
+}
+
+function verifyDatabase(file, table, expected, counts) {
   const db = new DatabaseSync(file,{readOnly:true,timeout:1500});
   try {
     const check=db.prepare('PRAGMA quick_check(1)').get();
     if(Object.values(check)[0]!=='ok')throw new Error('Database integrity check failed.');
     if(db.prepare('PRAGMA foreign_key_check').get())throw new Error('Broken database reference.');
     if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table))throw new Error('Expected table missing.');
+    if(JSON.stringify(rowCounts(db))!==JSON.stringify(counts))throw new Error('Restored table counts differ.');
     if(expected!==undefined&&db.prepare(`SELECT value FROM ${table} WHERE id=1`).get()?.value!==expected)throw new Error('Fixture row changed.');
   } finally {db.close();}
 }
@@ -41,11 +50,18 @@ export async function restoreDrill({from, fixtures = false}) {
         const info=await stat(file);
         if(!info.isFile()||info.size===0)throw new Error('Invalid snapshot.');
         const db=new DatabaseSync(file,{readOnly:true,timeout:1500});
-        try{await backup(db,snapshot);}finally{db.close();}
-        verifyDatabase(snapshot,table,fixtures?'fictional '+store:undefined);
+        let counts;
+        try{
+          db.exec('BEGIN');
+          counts=rowCounts(db);
+          await backup(db,snapshot);
+        }finally{db.close();}
+        verifyDatabase(snapshot,table,fixtures?'fictional '+store:undefined,counts);
         reports.push({store,status:'verified'});
       } catch {
         reports.push({store,status:'unavailable_or_invalid'});
+      } finally {
+        await rm(snapshot,{force:true});
       }
     }
     return {ok:reports.every(item=>item.status==='verified'),fixtures,elapsedMs:Math.round(performance.now()-started),stores:reports};
