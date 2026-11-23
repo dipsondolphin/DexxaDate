@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Session revocation staging acceptance, 23 November 2026.** Two sessions signed in to the same QA account through LAN HTTPS. After the first revoked the second, the second received HTTP 401 on its next profile, inbox, membership and referral requests while the first retained access. The revoked session disappeared from the active list, and retrying revocation produced one audit event in total.
+
 **Notification inbox staging acceptance, 23 November 2026.** Retrying one shared test plan produced a single alert and increased the recipient's unread count by one. Only the recipient could acknowledge it. Repeating the acknowledgement preserved the read timestamp, and signing out and back in preserved the read state and unread filter. The test plan was cancelled and its contact link removed.
 
 **Original media retention.** Isolated boundary and integration checks confirmed expiry at 90 days from first sharing, a fixed deadline across sharing changes and expiry of unshared originals. After cleanup a permitted second member retrieved byte-identical compressed photo and video files. A blocked member still could not retrieve the video. Staging data and system clocks were untouched.
