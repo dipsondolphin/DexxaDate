@@ -25,6 +25,10 @@ test('paged discovery, privacy, live identity authority and mutually agreed wome
  const woman=fixtureToken(dir,secret,{sub:'woman',gender:'woman',verified:true}),man=fixtureToken(dir,secret,{sub:'man',gender:'man',verified:true}),stranger=fixtureToken(dir,secret,{sub:'stranger',gender:'woman',verified:true}),unverified=fixtureToken(dir,secret,{sub:'unverified',gender:'woman'});
  async function call(route,token=woman,body,method=body?'POST':'GET'){const r=await fetch(`http://127.0.0.1:${ports.gateway}/api/${route}`,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body===undefined?undefined:JSON.stringify(body)});return{status:r.status,data:await r.json()};}
  for(const [token,name]of[[woman,'Woman'],[man,'Man'],[stranger,'Stranger']])assert.equal((await call('profiles/me',token,{name,bio:'Fictional integration test profile.',details:{city:'Lagos',interests:'Art, Travel',values:'Kindness, Family',race:'private-sensitive-value'},sharedFields:['city','interests','values']},'PUT')).status,200);
+ const editedBio='My updated introduction mentions travel and art.';
+ const myProfile=(await call('profiles/me',woman)).data;
+ assert.equal((await call('profiles/me',woman,{name:myProfile.name,bio:editedBio},'PUT')).status,200);
+ assert.equal((await call('profiles/me',woman)).data.bio,editedBio);
  let page=await call('profiles/discovery');assert.equal(page.status,200);assert.equal(page.data.items.length,1);assert.equal(page.data.items[0].id,'man');assert.ok(page.data.items[0].sharedGround.count>0);assert.ok(!JSON.stringify(page.data).includes('private-sensitive-value'));assert.equal((await call('profiles/discovery',unverified)).status,403);
  const saved='profiles/me/saved';
  assert.equal((await call(saved+'/man',woman,undefined,'PUT')).status,200);
@@ -100,11 +104,13 @@ test('paged discovery, privacy, live identity authority and mutually agreed wome
  for(const token of[woman,man])assert.equal((await call(`${route}/messages`,token,{text:'Must wait',clientId:'paused-send-retry'})).status,409);
  assert.equal((await call(`${route}/history`,man)).status,200);assert.equal((await call('relationships/conversations',man)).data.items[0].canSend,false);
  await call(`${route}/progression`,woman,{action:'resume',version:3});assert.equal((await call(`${route}/messages`,man,{text:'Thank you for setting a comfortable pace.',clientId:'man-resumed-message'})).status,200);
+ assert.ok((await call(`${route}/history`,woman)).data.messages.some(message=>message.body==='Thank you for setting a comfortable pace.'));
  await call(`${route}/progression`,woman,{action:'propose',stage:'dating',version:4});journey=(await call(`${route}/progression`,man,{action:'decline',version:5})).data;assert.equal(journey.stage,'planning-a-date');assert.equal(journey.proposedStage,null);
  await call(`${route}/progression`,woman,{action:'propose',stage:'dating',version:6});journey=(await call(`${route}/progression`,woman,{action:'cancel',version:7})).data;assert.equal(journey.proposedStage,null);
  rel=new DatabaseSync(path.join(dir,'relationships.sqlite'));assert.equal(rel.prepare('SELECT count(*) AS n FROM connection_events WHERE connection_id=?').get(id).n,8);
  const exit=new Promise(r=>relationships.once('exit',r));relationships.kill();await exit;relationships=await start('relationships');journey=(await call(`${route}/progression`)).data;assert.equal(journey.version,8);assert.equal(journey.events.length,8);
  await call(`${route}/block`,man,{});assert.equal((await call(`${route}/profile`,woman)).status,403);assert.equal((await call(`${route}/progression`)).status,403);assert.equal((await call(`${route}/progression`,woman,{action:'resume',version:8})).status,403);assert.ok(!(await call('profiles/discovery')).data.items.some(p=>p.id==='man'));
  const closed=(await call(`${route}/overview`,woman)).data.connection;assert.equal(closed.memberName,null);assert.equal(closed.available,false);
+ for(const token of [woman,man])assert.equal((await call(`${route}/messages`,token,{text:'Blocked delivery test',clientId:'after-block-message'})).status,403);
  assert.equal((await call('auth/internal/member-status',woman,{ids:['man']})).status,404);
 });

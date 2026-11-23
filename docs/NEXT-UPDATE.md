@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+The two-member API journey passed on Windows and on the Ubuntu staging host using isolated accounts and databases. It covers saving and reading back a profile edit, rejecting a man’s first message, delivering his reply after the woman opens the conversation, and rejecting sends from both accounts after blocking. Physical-phone and deployed HTTPS acceptance remain open.
+
 The core mobile web release comes first. The [27-area checklist](PLATFORM-CHECKLIST.md) and [remaining deliverables](REMAINING-WORK.md) retain the detailed scope. The order below groups that work by dependency. Existing local pilots advance to hosted acceptance in their assigned phase.
 
 | Order | Deliver together | Evidence needed to finish |
