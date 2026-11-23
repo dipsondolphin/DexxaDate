@@ -25,6 +25,18 @@ test('member check compares profile and inbox ownership and confines the session
 
 const origin='https://members.dexxabyte.com';
 
+test('release checks distinguish an unreachable app from one returning service errors',async()=>{
+  const offline=await checkCoreRelease(origin,'sandbox',{fetcher:async target=>{
+    if(new URL(target).protocol==='http:')return new Response(null,{status:308,headers:{location:origin+'/'}});
+    throw new TypeError('fetch failed');
+  }});
+  assert.equal(offline.ok,false);
+  assert.equal(offline.receivedAppResponse,false);
+  const unavailable=await checkCoreRelease(origin,'sandbox',{fetcher:async()=>new Response(null,{status:503})});
+  assert.equal(unavailable.ok,false);
+  assert.equal(unavailable.receivedAppResponse,true);
+});
+
 function fixture({build='core',billingMode='test',unsignedCheckout=401,lan=false}={}) {
   const requested=[];
   const html=`<meta name="solace-release" content="${build}"><script src="/assets/index-aa.js"></script>`;

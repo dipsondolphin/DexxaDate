@@ -47,9 +47,14 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken}={
   if(memberToken!==undefined && (stage!=='lan'||!memberToken.trim()))throw new Error('Member checks require a LAN origin and a test session.');
   const local=stage==='local';
   const lan=stage==='lan';
-  const request=(path,options={},origin=url.origin)=>fetcher(origin+path,{
-    ...options, redirect:'manual',signal:AbortSignal.timeout(5000),
-  });
+  let receivedAppResponse=false;
+  async function request(path,options={},origin=url.origin) {
+    const response=await fetcher(origin+path,{
+      ...options, redirect:'manual',signal:AbortSignal.timeout(5000),
+    });
+    if(origin===url.origin)receivedAppResponse=true;
+    return response;
+  }
   async function json(path,status,verify,options) {
     const response=await request(path,options);
     if (response.status!==status || !response.headers.get('content-type')?.startsWith('application/json') ||
@@ -126,7 +131,7 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken}={
   const results=await Promise.all(checks.map(async([name,check])=>{
     try { return {name,ok:Boolean(await check())}; } catch { return {name,ok:false}; }
   }));
-  return {ok:results.every(result=>result.ok),results};
+  return {ok:results.every(result=>result.ok),receivedAppResponse,results};
 }
 
 async function main(args) {
@@ -148,7 +153,11 @@ async function main(args) {
     if (report.ok||Date.now()>=deadline) break;
     await delay(Math.min(5000,Math.max(0,deadline-Date.now())));
   } while (true);
-  for (const {name,ok} of report.results) console.log((ok?'OK  ':'FAIL')+' '+name);
+  if(report.receivedAppResponse){
+    for (const {name,ok} of report.results) console.log((ok?'OK  ':'FAIL')+' '+name);
+  }else{
+    console.error('No HTTP response from the app origin. Check connectivity and certificate trust before assessing the release.');
+  }
   return report.ok?0:1;
 }
 
