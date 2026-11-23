@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Notification inbox staging acceptance, 23 November 2026.** Retrying one shared test plan produced a single alert and increased the recipient's unread count by one. Only the recipient could acknowledge it. Repeating the acknowledgement preserved the read timestamp, and signing out and back in preserved the read state and unread filter. The test plan was cancelled and its contact link removed.
+
 **Original media retention.** Isolated boundary and integration checks confirmed expiry at 90 days from first sharing, a fixed deadline across sharing changes and expiry of unshared originals. After cleanup a permitted second member retrieved byte-identical compressed photo and video files. A blocked member still could not retrieve the video. Staging data and system clocks were untouched.
 
 **Video staging acceptance, 23 November 2026.** Via LAN HTTPS the worker rejected a 31-second synthetic introduction. It compressed a 30-second, 14,401,539-byte input to 1,653,013 bytes. Inspection of the downloaded MP4 confirmed 29.917 seconds, 854×480 and 24 fps. The asset was private pending review, anonymous access returned HTTP 401, and cleanup left the QA account with no introduction.
