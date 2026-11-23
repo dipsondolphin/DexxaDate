@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Launch check 1 of 12 passed on LAN staging.** The QA owner downloaded a complete six-store privacy archive containing their account and profile after password confirmation. Another signed-in account could neither list nor download the job. Anonymous and wrong-password downloads were rejected. The test export was removed and both sessions signed out. Eleven launch checks remain; account deletion is next.
+
 **Password change on LAN staging, 23 November 2026.** Changing the password revoked both active sessions, including the one making the change. The old password and a pending second-factor challenge from before the change were rejected. The new password required the enrolled authenticator and opened exactly one fresh session, which the test then signed out.
 
 **Authenticator staging acceptance, 23 November 2026.** On a dedicated fictional account, enrollment invalidated the previous session and issued eight distinct recovery codes. Password sign-in required a second factor. A current authenticator code completed sign-in, a consumed challenge could not be reused, and a recovery code worked once across fresh challenges. The account showed seven codes remaining. Test sessions were signed out.
