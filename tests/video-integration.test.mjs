@@ -50,7 +50,18 @@ test('private video jobs, real encoding, review, range playback, exports, 90-day
  // Background export reconstructs both the safe MP4 and the retained original.
  const exportJob=(await call('auth/privacy/exports',owner.token,{password})).data.id,exportWorker=fixtureToken(directory,secret,{sub:'export-worker',scope:'export-worker'});for(let i=0;i<100;i++){const r=await fetch(env.AUTH_URL+'/internal/exports/run',{method:'POST',headers:{Authorization:'Bearer '+exportWorker,'Content-Type':'application/json'},body:'{}'});assert.equal(r.status,200);if(!(await r.json()).processed)break;}
  const download=await fetch(`http://127.0.0.1:20208/api/auth/privacy/exports/${exportJob}/download`,{method:'POST',headers:{Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({password})});assert.equal(download.status,200);const serialized=gunzipSync(Buffer.from(await download.arrayBuffer())).toString(),records=serialized.trimEnd().split('\n').map(JSON.parse);const reconstruct=name=>Buffer.concat(records.filter(r=>r.dataset===name&&r.data.assetId===item.id).sort((a,b)=>a.data.part-b.data.part).map(r=>Buffer.from(r.data.content,'base64')));assert.deepEqual(reconstruct('videoFiles'),encoded);assert.deepEqual(reconstruct('originalFiles'),fixture.bytes);assert.ok(!serialized.includes('INTERNAL VIDEO REVIEW NOTE'));assert.ok(!serialized.includes('WITHDRAWN VIDEO REVIEW NOTE'));assert.ok(!serialized.includes(key));
+ // Reapprove and explicitly share before testing expiry from a second member's session.
+ item=(await call('profiles/me/video',owner.token)).data.item;
+ assert.equal((await call(`profiles/media/review/${item.id}`,reviewer.token,{version:item.version,decision:'approve',note:'Reviewed for the shared retention check.'})).status,200);
+ item=(await call('profiles/me/video',owner.token)).data.item;
+ assert.equal((await call(`profiles/me/media/${item.id}/sharing`,owner.token,{version:item.version,published:true})).status,200);
+ const visibility=(await call('profiles/me/discovery',owner.token)).data;
+ assert.equal((await call('profiles/me/discovery',owner.token,{version:visibility.version,visibility:'discoverable'},'PUT')).status,200);
  profileDb.prepare('UPDATE media_originals SET delete_after=? WHERE asset_id=?').run(Date.now()-1,item.id);await call('profiles/me/video',owner.token);assert.equal(profileDb.prepare('SELECT count(*) AS n FROM media_original_chunks WHERE asset_id=?').get(item.id).n,0);assert.equal((await content(item.id,owner.token)).status,200,'optimized video survives original cleanup');
+ const retainedVideo=await content(item.id,viewer.token);
+ assert.equal(retainedVideo.status,200);
+ assert.deepEqual(Buffer.from(await retainedVideo.arrayBuffer()),encoded);
+ assert.equal((await content(item.id,peer.token)).status,404,'The blocked member remains blocked after cleanup');
  item=(await call('profiles/me/video',owner.token)).data.item;await call(`profiles/me/media/${item.id}/remove`,owner.token,{version:item.version});assert.equal((await content(item.id,owner.token)).status,404);assert.equal((await upload(owner.token,fixture.bytes,client)).data.job.status,'removed');
  // Cancelled and expired queue entries cannot create an asset later.
  const cancelled=(await upload(owner.token)).data.job;assert.equal((await call(`profiles/me/video/jobs/${cancelled.id}/cancel`,owner.token,{})).status,200);assert.equal(profileDb.prepare('SELECT count(*) AS n FROM profile_video_sources WHERE asset_id=?').get(cancelled.id).n,0);

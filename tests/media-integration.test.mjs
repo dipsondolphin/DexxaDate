@@ -72,6 +72,16 @@ test('private profile photos: upload, review, sharing, protected delivery, expor
  first=result.data.items[0];assert.equal((await file(first.id,peer.token)).status,200);
  assert.deepEqual((await call(`profiles/${owner.id}/media`,peer.token)).data.items.map(p=>p.id),result.data.items.map(p=>p.id));
  assert.equal((await call('profiles',peer.token)).data.find(row=>row.id===owner.id).photos.length,3);
+ const retained=profileDb.prepare('SELECT shared_at,delete_after FROM media_originals WHERE asset_id=?').get(first.id);
+ assert.equal(retained.delete_after,Date.parse(retained.shared_at)+90*86400000);
+ profileDb.prepare('UPDATE media_originals SET delete_after=? WHERE asset_id=?').run(Date.now()-1,first.id);
+ await call('profiles/me/media',owner.token);
+ assert.equal(profileDb.prepare('SELECT count(*) AS n FROM media_original_chunks WHERE asset_id=?').get(first.id).n,0);
+ assert.equal(profileDb.prepare('SELECT count(*) AS n FROM media_originals WHERE asset_id=?').get(first.id).n,0);
+ const retainedPhoto=await file(first.id,peer.token);
+ assert.equal(retainedPhoto.status,200);
+ assert.deepEqual(Buffer.from(await retainedPhoto.arrayBuffer()),normalized);
+
  const prefs=(await call('profiles/me/discovery',owner.token)).data;await call('profiles/me/discovery',owner.token,{version:prefs.version,visibility:'hidden'},'PUT');assert.equal((await file(first.id,peer.token)).status,404);await call('profiles/me/discovery',owner.token,{version:prefs.version+1,visibility:'discoverable'},'PUT');
  const connection=(await call('relationships/connections',owner.token,{recipient:peer.id})).data.id;assert.ok(connection);await call(`relationships/connections/${connection}/accept`,peer.token,{});await call('profiles/me/discovery',owner.token,{version:prefs.version+2,visibility:'hidden'},'PUT');assert.equal((await file(first.id,peer.token)).status,200);
  // Live reviewer roles and version conflicts protect later withdrawal decisions.
