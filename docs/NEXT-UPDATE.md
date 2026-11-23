@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Release rehearsal, LAN baseline.** From Windows over certificate-verified HTTPS, 15 paired reads of the core member HTML and plan catalogue returned HTTP 200 with the expected content (30 of 30). Median response times including body transfer were 4 ms for HTML and 8 ms for the catalogue; the slowest reads were 47 ms and 70 ms. The probe used at most two concurrent requests. This is a light-load baseline for this LAN deployment. Physical-phone rendering, sustained target-host load, rollback and alert delivery remain open.
+
 **Launch check 3, Ubuntu recovery evidence.** Both coordinated staging backups passed verification for all seven databases. An isolated restore of auth and profiles from the second backup decrypted the fictional photo with the staging media key and matched its stored checksum. Both backups predate approval of the QA deletion and reported zero erasure receipts. After authorized erasure, rehearse applying the completed deletion to an isolated older restore before exposing it to members. Checks 2 and 3 remain open.
 
 **Launch check 2 of 12 remains open.** A fictional staging member requested deletion after confirming profile and photo access from two sessions. Both sessions immediately lost access and a new sign-in was denied. Staging reported pending Global Admin review and incomplete erasure. The approved-erasure worker regression passed in isolation. Obtain the staged completion receipt after authorized review before counting this check as passed.
