@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Authenticator staging acceptance, 23 November 2026.** On a dedicated fictional account, enrollment invalidated the previous session and issued eight distinct recovery codes. Password sign-in required a second factor. A current authenticator code completed sign-in, a consumed challenge could not be reused, and a recovery code worked once across fresh challenges. The account showed seven codes remaining. Test sessions were signed out.
+
 **Session revocation staging acceptance, 23 November 2026.** Two sessions signed in to the same QA account through LAN HTTPS. After the first revoked the second, the second received HTTP 401 on its next profile, inbox, membership and referral requests while the first retained access. The revoked session disappeared from the active list, and retrying revocation produced one audit event in total.
 
 **Notification inbox staging acceptance, 23 November 2026.** Retrying one shared test plan produced a single alert and increased the recipient's unread count by one. Only the recipient could acknowledge it. Repeating the acknowledgement preserved the read timestamp, and signing out and back in preserved the read state and unread filter. The test plan was cancelled and its contact link removed.
