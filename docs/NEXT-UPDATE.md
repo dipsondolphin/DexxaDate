@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+On 23 November 2026 a fictional member registered, signed out, signed back in, saved a profile and read it back through the deployed LAN HTTPS gateway at `192.168.199.109:8443`. The profile and inbox belonged to the same account, discovery returned HTTP 403 before verification, and the final sign-out succeeded. Two verified members on physical phones are still needed to validate messaging and blocking through the deployed interface.
+
 The two-member API journey passed on Windows and on the Ubuntu staging host using isolated accounts and databases. It covers saving and reading back a profile edit, rejecting a man’s first message, delivering his reply after the woman opens the conversation, and rejecting sends from both accounts after blocking. Physical-phone and deployed HTTPS acceptance remain open.
 
 The core mobile web release comes first. The [27-area checklist](PLATFORM-CHECKLIST.md) and [remaining deliverables](REMAINING-WORK.md) retain the detailed scope. The order below groups that work by dependency. Existing local pilots advance to hosted acceptance in their assigned phase.
