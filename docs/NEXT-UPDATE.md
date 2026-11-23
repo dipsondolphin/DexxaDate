@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Launch check 2 of 12 remains open.** A fictional staging member requested deletion after confirming profile and photo access from two sessions. Both sessions immediately lost access and a new sign-in was denied. Staging reported pending Global Admin review and incomplete erasure. The approved-erasure worker regression passed in isolation. Obtain the staged completion receipt after authorized review before counting this check as passed.
+
 **Launch check 1 of 12 passed on LAN staging.** The QA owner downloaded a complete six-store privacy archive containing their account and profile after password confirmation. Another signed-in account could neither list nor download the job. Anonymous and wrong-password downloads were rejected. The test export was removed and both sessions signed out. Eleven launch checks remain; account deletion is next.
 
 **Password change on LAN staging, 23 November 2026.** Changing the password revoked both active sessions, including the one making the change. The old password and a pending second-factor challenge from before the change were rejected. The new password required the enrolled authenticator and opened exactly one fresh session, which the test then signed out.
