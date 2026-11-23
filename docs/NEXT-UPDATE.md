@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Launch check 3, Ubuntu recovery evidence.** Both coordinated staging backups passed verification for all seven databases. An isolated restore of auth and profiles from the second backup decrypted the fictional photo with the staging media key and matched its stored checksum. Both backups predate approval of the QA deletion and reported zero erasure receipts. After authorized erasure, rehearse applying the completed deletion to an isolated older restore before exposing it to members. Checks 2 and 3 remain open.
+
 **Launch check 2 of 12 remains open.** A fictional staging member requested deletion after confirming profile and photo access from two sessions. Both sessions immediately lost access and a new sign-in was denied. Staging reported pending Global Admin review and incomplete erasure. The approved-erasure worker regression passed in isolation. Obtain the staged completion receipt after authorized review before counting this check as passed.
 
 **Launch check 1 of 12 passed on LAN staging.** The QA owner downloaded a complete six-store privacy archive containing their account and profile after password confirmation. Another signed-in account could neither list nor download the job. Anonymous and wrong-password downloads were rejected. The test export was removed and both sessions signed out. Eleven launch checks remain; account deletion is next.
