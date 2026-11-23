@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Next payment acceptance.** Use a separate public HTTPS sandbox hostname and merchant test credentials. For Stripe, Paystack and Flutterwave, complete a USD test checkout, resend its signed callback, and confirm one test payment record while the member remains Free. Reserve the Plus-unlock check for a controlled live purchase after sandbox acceptance. Record provider delivery and application results for each provider. Follow the [provider activation checklist](PROVIDER-PREFLIGHT.md).
+
 On 23 November 2026 a fictional member registered, signed out, signed back in, saved a profile and read it back through the deployed LAN HTTPS gateway at `192.168.199.109:8443`. The profile and inbox belonged to the same account, discovery returned HTTP 403 before verification, and the final sign-out succeeded. Two verified members on physical phones are still needed to validate messaging and blocking through the deployed interface.
 
 The two-member API journey passed on Windows and on the Ubuntu staging host using isolated accounts and databases. It covers saving and reading back a profile edit, rejecting a man’s first message, delivering his reply after the woman opens the conversation, and rejecting sends from both accounts after blocking. Physical-phone and deployed HTTPS acceptance remain open.

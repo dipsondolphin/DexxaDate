@@ -45,7 +45,26 @@ test('Stripe subscriptions reconcile paid invoice periods, failed renewals, repl
  const portal=await s.call('auth/moderation/access',null,{email:u.email,password:s.password});assert.equal(portal.status,200);const privacyToken=portal.data.privacySession.token;assert.equal((await s.call('membership/billing',privacyToken)).status,401);const privacy=await s.call('auth/privacy/billing',privacyToken);assert.equal(privacy.status,200);assert.equal(privacy.data.subscriptions[0].id,sub.id);assert.equal((await s.call(`auth/privacy/billing/${sub.id}/cancel`,privacyToken,{password:s.password,version:privacy.data.subscriptions[0].version})).status,200);
 });
 test('billing sandbox success stays Free; tampered amount and provider outages do not grant access',{timeout:90000},async t=>{
- const s=await system(t,'test',20520),u=await s.member('sandbox-payer@example.test'),q=await s.quote(u,'paystack'),r=await s.begin(u,q);await s.tick();const paid=s.fake.paid('paystack',r.data.id);await s.fake.event(s.url,'paystack','charge.success',paid);await s.drain();assert.equal((await s.call('membership/me',u.token)).data.plan,'free');assert.equal(s.db.prepare('SELECT status FROM billing_orders WHERE id=?').get(r.data.id).status,'test_paid');
+ const s=await system(t,'test',20520);
+ for(const [provider,eventType] of Object.entries({stripe:'checkout.session.completed',paystack:'charge.success',flutterwave:'charge.completed'})){
+  const member=await s.member(provider+'-sandbox@example.test');
+  const quote=await s.quote(member,provider);
+  const order=await s.begin(member,quote);
+  assert.equal(order.status,200);
+  await s.tick();
+  const payment=s.fake.paid(provider,order.data.id);
+  const first=await s.fake.event(s.url,provider,eventType,payment);
+  assert.equal(first.status,200);
+  await s.drain();
+  const replay=await s.fake.event(s.url,provider,eventType,payment,{eventId:first.eventId});
+  assert.equal(replay.status,200);
+  assert.equal(replay.data.duplicate,true);
+  await s.drain();
+  assert.equal((await s.call('membership/me',member.token)).data.plan,'free');
+  assert.equal(s.db.prepare('SELECT status FROM billing_orders WHERE id=?').get(order.data.id).status,'test_paid');
+  const periods=s.db.prepare('SELECT mode FROM billing_periods WHERE order_id=?').all(order.data.id);
+  assert.deepEqual(periods.map(period=>period.mode),['test']);
+ }
  const v=await s.member('mismatch-payer@example.test'),quote=await s.quote(v,'stripe'),next=await s.begin(v,quote);s.fake.down(true);assert.equal((await s.tick()).status,'retry');assert.equal((await s.call('membership/me',v.token)).data.plan,'free');s.fake.down(false);s.db.prepare('UPDATE billing_jobs SET next_attempt=0 WHERE order_id=?').run(next.data.id);await s.tick();const wrong=s.fake.paid('stripe',next.data.id);wrong.amount_total=1;await s.fake.event(s.url,'stripe','checkout.session.completed',wrong);await s.drain();assert.equal((await s.call('membership/me',v.token)).data.plan,'free');assert.equal(s.db.prepare('SELECT status FROM billing_orders WHERE id=?').get(next.data.id).status,'needs_review');
  assert.equal((await s.call('membership/billing/staff',v.token)).status,403);
 });
