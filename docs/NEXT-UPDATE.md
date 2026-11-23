@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Password change on LAN staging, 23 November 2026.** Changing the password revoked both active sessions, including the one making the change. The old password and a pending second-factor challenge from before the change were rejected. The new password required the enrolled authenticator and opened exactly one fresh session, which the test then signed out.
+
 **Authenticator staging acceptance, 23 November 2026.** On a dedicated fictional account, enrollment invalidated the previous session and issued eight distinct recovery codes. Password sign-in required a second factor. A current authenticator code completed sign-in, a consumed challenge could not be reused, and a recovery code worked once across fresh challenges. The account showed seven codes remaining. Test sessions were signed out.
 
 **Session revocation staging acceptance, 23 November 2026.** Two sessions signed in to the same QA account through LAN HTTPS. After the first revoked the second, the second received HTTP 401 on its next profile, inbox, membership and referral requests while the first retained access. The revoked session disappeared from the active list, and retrying revocation produced one audit event in total.
