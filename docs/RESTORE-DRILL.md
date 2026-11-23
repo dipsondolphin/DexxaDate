@@ -1,5 +1,7 @@
 # SQLite restore drill
 
+After an isolated restore, run `node scripts/check-restored-erasures.mjs RESTORED_DIRECTORY CURRENT_AUTH_SNAPSHOT`. Supply an independently trusted auth snapshot taken after the latest completed deletion, and keep both inputs quiescent during the comparison. The command compares completed erasure receipts across all six account stores, prints counts only, and exits nonzero for missing receipts or unreadable inputs. Keep a restore with missing receipts offline while reconciling deletions through the approved erasure workflow. Matching receipts alone do not verify removal of data or application access; verify those separately before cutover.
+
 The verifier compares every application table's row count against the source snapshot and checks declared foreign keys. It removes each restored database after checking it. The report records status and elapsed verification time without recording member data or table counts.
 
 On 22 November 2026 all seven local preview databases passed from temporary SQLite backups, including profile and message stores. Verification took 141 ms on the development machine. Each backup was taken independently. Recovery of the Ubuntu deployment, its encryption keys and cross-service consistency still needs a coordinated staging exercise.
