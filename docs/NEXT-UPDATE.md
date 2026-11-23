@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Profile-photo staging acceptance, 23 November 2026.** Ten synthetic uploads remained private pending review. The eleventh was rejected, and retrying the first upload created no duplicate. The owner could preview WebP, anonymous access was denied, and the service rejected both a two-photo gallery and sharing by an unverified account. All ten test uploads were removed. Approved gallery publication and member-to-member delivery passed in the isolated media suite; deployed reviewer and verified-member acceptance remains open.
+
 **Referral staging acceptance, 23 November 2026.** Through deployed LAN HTTPS, an invitation remained pending at 15 of 20 completed fields. At 16 of 20 the inviter received one 100-credit ledger entry. Concurrent syncs and a repeat save preserved that single award. The invitee earned zero credits and spending remained disabled.
 
 **Next payment acceptance.** Use a separate public HTTPS sandbox hostname and merchant test credentials. For Stripe, Paystack and Flutterwave, complete a USD test checkout, resend its signed callback, and confirm one test payment record while the member remains Free. Reserve the Plus-unlock check for a controlled live purchase after sandbox acceptance. Record provider delivery and application results for each provider. Follow the [provider activation checklist](PROVIDER-PREFLIGHT.md).
