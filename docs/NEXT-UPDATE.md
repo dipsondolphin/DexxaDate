@@ -1,5 +1,7 @@
 # DexxaDate next update
 
+**Video staging acceptance, 23 November 2026.** Via LAN HTTPS the worker rejected a 31-second synthetic introduction. It compressed a 30-second, 14,401,539-byte input to 1,653,013 bytes. Inspection of the downloaded MP4 confirmed 29.917 seconds, 854×480 and 24 fps. The asset was private pending review, anonymous access returned HTTP 401, and cleanup left the QA account with no introduction.
+
 **Profile-photo staging acceptance, 23 November 2026.** Ten synthetic uploads remained private pending review. The eleventh was rejected, and retrying the first upload created no duplicate. The owner could preview WebP, anonymous access was denied, and the service rejected both a two-photo gallery and sharing by an unverified account. All ten test uploads were removed. Approved gallery publication and member-to-member delivery passed in the isolated media suite; deployed reviewer and verified-member acceptance remains open.
 
 **Referral staging acceptance, 23 November 2026.** Through deployed LAN HTTPS, an invitation remained pending at 15 of 20 completed fields. At 16 of 20 the inviter received one 100-credit ledger entry. Concurrent syncs and a repeat save preserved that single award. The invitee earned zero credits and spending remained disabled.
