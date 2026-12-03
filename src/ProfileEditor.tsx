@@ -2,9 +2,9 @@
 // solace-localized
 import { regionData, regionLabel, T, useLocale } from './i18n';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Activity, ArrowDownRight, BriefcaseBusiness, Check, ChevronDown, Coffee, Eye, Heart, Lock, MapPin, PawPrint, UserRound, X } from 'lucide-react';
+import { Activity, ArrowDownRight, BriefcaseBusiness, Check, ChevronDown, Coffee, Eye, Heart, Lock, MapPin, PawPrint, UserRound } from 'lucide-react';
 import fields from '../shared/profile-fields.json';
-import { api, type Member } from './api';
+import { api, type Member, type OwnProfile } from './api';
 
 type Field = (typeof fields)[number];
 type Choice = { value: string; label: string };
@@ -16,6 +16,10 @@ const profileGroups = [
     { title: 'Pets, food & wellbeing', description: 'Pets, favourite cuisines and dietary needs', icon: PawPrint, tone: 'sage' },
     { title: 'Sport & lifestyle', description: 'How you move and the routines you enjoy', icon: Activity, tone: 'coral' },
 ];
+const defaultSharedFields = fields.map(field => field.key);
+function initialSharing(member: OwnProfile | null) {
+    return !member || member.isDraft ? defaultSharedFields : member.sharedFields ?? [];
+}
 const core = fields.filter(field => field.core);
 const multipleChoice = new Set(['languages', 'ethnicity', 'values', 'interests', 'likes', 'dislikes', 'music', 'books', 'foodPreferences', 'allergies', 'sports']);
 
@@ -50,25 +54,23 @@ function ProfileField({ field, value, choices, onChange }: {
         placeholder={field.placeholder || 'Add your own answer'} />;
 
     return <>
-        <select id={id} value={multiple ? '' : matches ? value : customInput ? customOption : ''}
+        {multiple ? <div id={id} role="group" tabIndex={-1} aria-label={field.label} className="profile-check-options">
+            {[...new Set([...options.map(option => option.value), ...answer])].map(item =>
+                <label key={item}><input type="checkbox" checked={answer.includes(item)}
+                    disabled={!answer.includes(item) && [...answer,item].join(', ').length > 500}
+                    onChange={event => event.target.checked ? add(item) : onChange(answer.filter(value => value !== item).join(', '))}/>
+                    {options.find(option => option.value === item)?.label ?? item}</label>)}
+            {!field.options && !custom && <button type="button" className="outline-button" onClick={() => setCustom(true)}>Add your own…</button>}
+        </div> : <select id={id} value={matches ? value : customInput ? customOption : ''}
             onChange={event => {
                 const next = event.target.value;
                 setCustom(next === customOption);
-                if (next === customOption) return;
-                if (multiple) add(next);
-                else onChange(next);
+                if (next !== customOption) onChange(next);
             }}>
-            <option value="">{multiple ? 'Add an option' : 'Choose an option'}</option>
-            {options.map(option => <option key={option.value} value={option.value} disabled={multiple && answer.includes(option.value)}>{option.label}</option>)}
-            {!field.options && <option value={customOption}>{multiple ? 'Add your own…' : 'Write your own…'}</option>}
-        </select>
-        {multiple && answer.length > 0 && <ul className="profile-answer-list">
-            {answer.map((item, index) => <li key={item + index}>
-                <button type="button" aria-label={'Remove ' + item} onClick={() => onChange(answer.filter((_, i) => i !== index).join(', '))}>
-                    {item}<X size={13} aria-hidden="true"/>
-                </button>
-            </li>)}
-        </ul>}
+            <option value="">Choose an option</option>
+            {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            {!field.options && <option value={customOption}>Write your own…</option>}
+        </select>}
         {customInput && <label className="profile-custom-answer">
             <T text="Your own answer"/>
             <input maxLength={multiple ? Math.max(0, 500 - value.length - (value ? 2 : 0)) : 500}
@@ -87,14 +89,14 @@ function ProfileField({ field, value, choices, onChange }: {
 }
 export function ProfileEditor({ token, member, onSaved, onError }: {
     token: string;
-    member: Member | null;
+    member: OwnProfile | null;
     onSaved: (p: Member) => void;
     onError: (e: unknown) => void;
 }) {
     const mounted = useRef(true);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-    const [name, setName] = useState(member?.name || ''), [bio, setBio] = useState(member?.bio || ''), [details, setDetails] = useState<Record<string, string>>(member?.details || {}), [shared, setShared] = useState<string[]>(member?.sharedFields || []), [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
-    useEffect(() => { setName(member?.name || ''); setBio(member?.bio || ''); setDetails(member?.details || {}); setShared(member?.sharedFields || []); }, [member]);
+    const [name, setName] = useState(member?.name || ''), [bio, setBio] = useState(member?.bio || ''), [details, setDetails] = useState<Record<string, string>>(member?.details || {}), [shared, setShared] = useState<string[]>(initialSharing(member)), [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
+    useEffect(() => { setName(member?.name || ''); setBio(member?.bio || ''); setDetails(member?.details || {}); setShared(initialSharing(member)); }, [member]);
     const { settings } = useLocale();
     const countryChoices = useMemo(() => regionData.regions
         .map(region => ({ value: region.name, label: regionLabel(region.code, settings.locale) }))
@@ -157,7 +159,8 @@ export function ProfileEditor({ token, member, onSaved, onError }: {
             <label><T text="About you "/><span className="field-core"><T text="CORE"/></span>
                 <textarea id="profile-bio" required minLength={20} maxLength={1000} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell your story in at least 20 characters."/>
             </label>
-            <p className="profile-sharing-note"><Lock size={16}/><T text="Verified members can see your name and introduction when your profile appears in Discover. Choose which other details appear."/></p>
+            <p className="profile-sharing-note"><Lock size={16}/><T text="Verified members can see your name and introduction when your profile appears in Discover. New profiles also share each detail you fill in. Turn off “Visible to verified members” beside any detail to keep it private."/></p>
+            <button type="button" className="outline-button" disabled={shared.length === fields.length} onClick={() => setShared(defaultSharedFields)}>Select all details for sharing</button>
             <div className="profile-groups">
                 {profileGroups.map(({ title, description, icon: Icon, tone }) => {
                     const group = fields.filter(field => field.section === title);

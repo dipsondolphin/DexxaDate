@@ -86,3 +86,6 @@
     .profile-group-icon { width: 34px; height: 34px; border-radius: 9px; }
     .profile-answer-list button { min-height: 44px; }
 }
+.profile-check-options { display:flex; flex-wrap:wrap; gap:8px; }
+.profile-field .profile-check-options label { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:4px 10px; border:1px solid currentColor; border-radius:8px; cursor:pointer; }
+.profile-check-options input[type=checkbox] { width:1rem; height:1rem; margin:0; accent-color:#dca5bb; }

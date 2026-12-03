@@ -7,7 +7,7 @@ import {domainErasure} from './erasure-domain.mjs';
 import {internalPrivacyExport} from './privacy-export.mjs';
 import{DatabaseSync}from'node:sqlite';import{serve,json,actor,sign}from'./runtime.mjs';import{DomainError,validateText}from'./domain.mjs';
 import {compatibilityReport,sharedGround} from './discovery-domain.mjs';
-import {sanitizeProfile,completion,publicProfile,normalizeProfilePronouns} from './profile-domain.mjs';
+import {defaultSharedFields,sanitizeProfile,completion,publicProfile,normalizeProfilePronouns} from './profile-domain.mjs';
 import {savedProfiles} from './saved-profiles.mjs';
 import regionData from '../shared/regions.json' with {type:'json'};
 const db=new DatabaseSync(process.env.DB_PATH||'profiles.sqlite');if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='profiles'").get())db.exec('PRAGMA auto_vacuum=INCREMENTAL');db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY,name TEXT NOT NULL,bio TEXT NOT NULL,gender TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);');
@@ -20,7 +20,7 @@ if(!columns.includes('family_name'))db.exec("ALTER TABLE profiles ADD COLUMN fam
 if(!columns.includes('setup_country'))db.exec("ALTER TABLE profiles ADD COLUMN setup_country TEXT NOT NULL DEFAULT ''");
 if(!columns.includes('is_draft'))db.exec('ALTER TABLE profiles ADD COLUMN is_draft INTEGER NOT NULL DEFAULT 0');
 db.exec('CREATE TABLE IF NOT EXISTS discovery_passes(account TEXT NOT NULL,subject TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(account,subject));CREATE INDEX IF NOT EXISTS profile_discovery ON profiles(verified,discovery_visibility,gender);');
-function decode(p){if(!p)return null;const profile={id:p.id,name:p.name,bio:p.bio,gender:p.gender,verified:p.verified,details:normalizeProfilePronouns(JSON.parse(p.details)),sharedFields:JSON.parse(p.shared_fields)};return{...profile,completion:completion(profile)};}
+function decode(p){if(!p)return null;const profile={id:p.id,name:p.name,bio:p.bio,gender:p.gender,verified:p.verified,details:normalizeProfilePronouns(JSON.parse(p.details)),sharedFields:p.is_draft?defaultSharedFields:JSON.parse(p.shared_fields)};return{...profile,completion:completion(profile)};}
 function ownProfile(row){return row&&{...decode(row),familyName:row.family_name,setupCountry:row.setup_country,isDraft:Boolean(row.is_draft)};}
 async function identities(ids){if(!ids.length)return[];try{const r=await fetch((process.env.AUTH_URL||'http://127.0.0.1:4101')+'/internal/member-status',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sign({sub:'profile-service',scope:'profile-identities'})},body:JSON.stringify({ids}),signal:AbortSignal.timeout(1200)});if(!r.ok)throw Error();return await r.json();}catch{throw new DomainError(503,'Identity status cannot be checked right now. Please try again.');}}
 function prefs(id){const p=db.prepare('SELECT discovery_visibility AS visibility,discovery_version AS version FROM profiles WHERE id=?').get(id);if(!p)throw new DomainError(409,'Save your profile before changing discovery settings');return p;}
