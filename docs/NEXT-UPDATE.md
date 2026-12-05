@@ -1,5 +1,11 @@
 # DexxaDate next update
 
+**Standard Stripe Checkout selected.** Both prepaid and subscription sessions explicitly disable Managed Payments. Ubuntu verified session creation, retry reuse and unpaid status for both modes against Stripe test services, then expired both confirmed sessions. A previous create request timed out before returning a session ID. All 13 billing tests passed.
+
+**Stripe hosted test checkout, 5 December 2026.** The unchanged adapter reached Stripe but this account defaults to Managed Payments, which requires an eligible product tax code. A one-session sandbox override disabling Managed Payments created a hosted test session, reused the same session on retry, and verified it was unpaid. The test session was expired. The production checkout choice, signed callback delivery and completed payment remain pending.
+
+**Combined run for 3d51b12.** All automated regression cases, the seven-store fixture restore and all seven LAN checks passed. The batch exited with code 2 because the restored QA receipt inputs, public sandbox deployment and sandbox provider configuration were unavailable to the runner. The separate Ubuntu provider check found missing public origins, country settings, test provider credentials and a verified email sender. Launch acceptance remains 2 of 12.
+
 **5 December 2026 — launch check 10 passed on LAN staging.** The fictional member submitted report `eee25271-646c-4348-944e-76cf51bd66ba` and the reviewer supplied the “Decision recorded” confirmation after submitting the warning. Checks 1 and 10 have passed. Ten of twelve remain open. Check 11 still awaits operator alert receipt.
 
 **3 December 2026, release b37d3aa.** All 163 distinct automated cases passed across the full run and media retest. The first run passed 154 and failed nine media cases because the checkout could not locate the encoders. With the installed FFmpeg and FFprobe paths set, all 11 cases in the affected files passed. The generated-fixture restore verified all seven stores. Local provider preflight reported all integrations off. Staging SSH and HTTPS timed out at the last known address. The DexxaDate VM was started; its Ubuntu console displayed a CPU soft-lockup warning. No additional live acceptance result was obtained. Launch checks remain 1 of 12 passed.

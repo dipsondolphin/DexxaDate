@@ -32,6 +32,7 @@ export function billingAdapters(config,{fetcher=fetch}={}){
   async create(o,email){
    if(o.provider==='stripe'){
     const b=new URLSearchParams({mode:o.billing_mode==='recurring'?'subscription':'payment',client_reference_id:o.id,customer_email:email,'metadata[solace_order]':o.id,'metadata[solace_account]':o.account,'line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':String(o.amount),'line_items[0][price_data][product_data][name]':'Solace '+o.plan,success_url:config.origin+'/#billing-return',cancel_url:config.origin+'/#billing-return'});
+    b.set('managed_payments[enabled]','false');
     if(o.billing_mode==='recurring'){b.set('subscription_data[metadata][solace_order]',o.id);b.set('subscription_data[metadata][solace_account]',o.account);b.set('line_items[0][price_data][recurring][interval]',o.cycle==='annual'?'year':'month');}else{b.set('payment_intent_data[metadata][solace_order]',o.id);b.set('payment_intent_data[metadata][solace_account]',o.account);}
     const s=await request('stripe','/checkout/sessions',{method:'POST',body:b,idempotency:'solace-checkout-'+o.id});stripeBinding(s,o);return{reference:ref(s.id,'cs_'),url:safeCheckoutUrl('stripe',s.url)};
    }
