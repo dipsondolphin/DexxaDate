@@ -47,7 +47,7 @@ export function AccountWorkspace({onSessionChange,onSectionChange,active=true,co
     active?:boolean;
     coreRelease?:boolean;
 }) {
-    const [session, setSession] = useState<Session | null>(null), [mode, setMode] = useState<'register' | 'login'>(()=>['#identity-return','#billing-return'].includes(window.location.hash)?'login':'register'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [member, setMember] = useState<OwnProfile | null>(null), [connections, setConnections] = useState<Connection[]>([]);
+    const [session, setSession] = useState<Session | null>(null), [mode, setMode] = useState<'register' | 'login'>(()=>['#identity-return','#billing-return','#staff'].includes(window.location.hash)?'login':'register'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [member, setMember] = useState<OwnProfile | null>(null), [connections, setConnections] = useState<Connection[]>([]);
     useEffect(()=>{onSessionChange?.(session?.token||null);},[session,onSessionChange]);
     useEffect(()=>{if(window.location.hash==='#billing-return'){setNotice('You returned from checkout. Sign in to see your payment status.');window.history.replaceState(null,'',window.location.pathname+window.location.search);}else if(window.location.hash==='#identity-return'){setNotice('You returned from verification. Sign in to see your verification result.');window.history.replaceState(null,'',window.location.pathname+window.location.search);}},[]);
     const [decisions,setDecisions]=useState(false);
@@ -63,14 +63,34 @@ export function AccountWorkspace({onSessionChange,onSectionChange,active=true,co
     const canOpenStaff = !coreRelease || Boolean(sessionToken && staffSession === sessionToken);
     const settingsSection = !corePrimarySections.includes(activeSection);
     useEffect(()=>{onSectionChange?.(activeSection);},[activeSection,onSectionChange]);
+    const [staffLink,setStaffLink]=useState(window.location.hash==='#staff');
+    const [staffIssue,setStaffIssue]=useState('');
+    const [staffAttempt,retryStaff]=useState(0);
+    useEffect(()=>{
+        const update=()=>setStaffLink(window.location.hash==='#staff');
+        window.addEventListener('hashchange',update);
+        return ()=>window.removeEventListener('hashchange',update);
+    },[]);
     useEffect(()=>{
         if(!coreRelease || !sessionToken)return;
         const controller=new AbortController();
+        setStaffIssue('');
         api('relationships/staff/me',sessionToken,{signal:controller.signal}).then(()=>{
-            if(!controller.signal.aborted)setStaffSession(sessionToken);
-        }).catch(()=>{});
+            if(controller.signal.aborted)return;
+            setStaffSession(sessionToken);
+            if(staffLink)setActiveSection('operations');
+        }).catch((cause:unknown)=>{
+            if(controller.signal.aborted)return;
+            setStaffSession(null);
+            const denied=cause instanceof ApiError && cause.status===403;
+            if(denied && !staffLink && !cause.message.includes('MFA'))return;
+            setStaffIssue(denied ? (cause.message.includes('MFA')
+                ? 'Sign in with your authenticator app code to open the staff workspace.'
+                : 'This account does not have an assigned staff role.') :
+                'Staff access could not be checked. Try again.');
+        });
         return()=>controller.abort();
-    },[coreRelease,sessionToken]);
+    },[coreRelease,sessionToken,staffLink,staffAttempt]);
     function sectionAllowed(section:string){
         return sections.some(item=>item.id===section) &&
             (!coreRelease || !deferredSections.includes(section)) &&
@@ -230,10 +250,11 @@ export function AccountWorkspace({onSessionChange,onSectionChange,active=true,co
     if(forgot&&!session)return <ForgotPassword onBack={()=>{setForgot(false);setMode('login');setError('');}}/>;
     return <section className="account-workspace" data-section={activeSection}><div className="page-heading"><div><p className="eyebrow"><T text="YOUR NEXT CHAPTER STARTS WITH YOU"/></p><h1><T text={session ? 'Your personal space.' : 'Something real starts here.'}/></h1><p className="subtitle"><T text={session ? (coreRelease ? 'Your profile, connections and account settings.' : 'Your account and profile, separate from the sample experience.') : 'An intentional beginning. A little more you. A world of possibility.'}/></p></div>{session && <button className="outline-button" onClick={signOut}><LogOut size={14}/><T text="Sign out"/></button>}</div>
  {session && error && <div className="account-error" role="alert">{error}</div>}{notice && <div className="account-notice" role="status"><Check size={15}/>{notice}</div>}
- {session && (coreRelease ? <details className="core-account-settings" open={settingsSection} key={settingsSection ? activeSection : 'summary'}>
+ {session && (coreRelease ? <>{staffIssue && <div className="account-notice" role="status">{staffIssue} <button type="button" className="outline-button" onClick={()=>retryStaff(n=>n+1)}>Check staff access again</button></div>}
+    <details className="core-account-settings" open={settingsSection} key={settingsSection ? activeSection : 'summary'}>
     <summary><T text="Account settings"/></summary>
     <nav className="account-shortcuts" aria-label="Account settings">{sections.filter(item=>sectionAllowed(item.id)&&!corePrimarySections.includes(item.id)).map(item=><button key={item.id} className={activeSection===item.id?'active':''} aria-current={activeSection===item.id?'page':undefined} onClick={()=>chooseSection(item.id)}><T text={item.label}/></button>)}</nav>
- </details> : <nav className="account-shortcuts" aria-label="Account sections">{sections.map(item=><button key={item.id} className={activeSection===item.id?'active':''} aria-current={activeSection===item.id?'page':undefined} onClick={()=>chooseSection(item.id)}><T text={item.label}/></button>)}</nav>)}
+ </details></> : <nav className="account-shortcuts" aria-label="Account sections">{sections.map(item=><button key={item.id} className={activeSection===item.id?'active':''} aria-current={activeSection===item.id?'page':undefined} onClick={()=>chooseSection(item.id)}><T text={item.label}/></button>)}</nav>)}
  {!session ? <div className="auth-layout"><div className="auth-story"><span className="shield-orb"><Heart size={30}/></span><p className="eyebrow"><T text="A MORE THOUGHTFUL WAY TO MEET"/></p><h2><T text="You bring the heart."/><br /><T text="We make the "/><em><T text="space."/></em></h2><p><T text="Women take the lead. Connections grow with mutual consent. Your boundaries stay yours."/></p><div className="auth-principles"><span><UserRound /><T text="A profile that feels like you"/></span><span><Heart /><T text="Women make the first move"/></span><span><ShieldCheck /><T text="Identity comes before connection"/></span></div><div className="pilot-note"><Lock size={15}/><span><T text={coreRelease ? 'You’ll verify your identity and age before you can connect with other members.' : 'Local pilot · Accounts are stored on this computer. Identity verification is not connected yet, so member discovery and real connection requests remain locked.'}/></span></div></div><div className="account-panel"><div className="tabs auth-tabs"><button className={mode === 'register' ? 'selected' : ''} onClick={() => resetSignIn('register')}><T text="Create account"/></button><button className={mode === 'login' ? 'selected' : ''} onClick={() => resetSignIn()}><T text="Sign in"/></button></div><h2><T text={mode === 'register' ? 'Make room for possibility.' : 'Welcome back.'}/></h2><form onSubmit={authenticate}>{challenge?<><label>Authenticator or recovery code<input name="code" autoComplete="one-time-code" required minLength={6} maxLength={39} placeholder="Six-digit code or recovery code"/></label><p className="form-caption">This challenge expires in five minutes. Codes are single-use. Wait for the next authenticator code if the last one was just used.</p></>:<><label><T text="Email address"/><input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com"/></label><label><T text="Password"/><input name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required minLength={12} maxLength={128} placeholder="At least 12 characters"/></label>{mode === 'register' && <><div className="form-row"><label><T text="Your age"/><input name="age" type="number" min={18} max={120} required placeholder="18+"/></label><label><T text="I am a"/><select name="gender" required defaultValue=""><option value="" disabled>Choose an option</option><option value="woman"><T text="Woman"/></option><option value="man"><T text="Man"/></option></select></label></div><label><T text="Invite code (optional)"/><input name="referralCode" maxLength={24} autoComplete="off" defaultValue={new URLSearchParams(window.location.search).get('ref') || ''} placeholder="A friend's invite code"/></label><p className="form-caption"><T text={coreRelease ? 'Solace is for adults. Women initiate interest and start the first conversation after mutual consent.' : 'This pilot currently supports women initiating toward men. Age entry is not identity or age verification.'}/></p></>}</>}<button className="primary-button" disabled={busy}><T text={busy ? 'One moment…' : challenge ? 'Verify & sign in' : mode === 'register' ? 'Create my account' : 'Sign in'}/><ArrowRight size={16}/></button>{error && <div className="account-error auth-form-error" role="alert">{error}</div>}{mode==='login'&&!challenge&&<button type="button" className="outline-button" onClick={()=>{resetSignIn();setForgot(true);}}>Forgot your password?</button>}{challenge&&<button type="button" className="outline-button" disabled={busy} onClick={()=>resetSignIn()}>Start sign-in again</button>}<p className="form-caption"><T text="Refreshing this page signs you out."/></p></form>{!challenge&&<button className="outline-button" onClick={()=>{resetSignIn();setDecisions(true);}}>Account decisions &amp; appeals</button>}{mode==='login'&&!challenge&&<CancelDeletionRequest/>}</div></div> : <>
  {(!coreRelease || activeSection==='profile') && (!profileLoaded ?
     <div className="account-panel"><p role="status">{error?'Your profile is unavailable.':'Opening your profile…'}</p>{error&&<button type="button" className="outline-button" onClick={()=>{setError('');void api<OwnProfile|null>('profiles/me',session.token).then(profile=>{if(liveToken.current===session.token){setMember(profile);setProfileLoaded(true);}}).catch(failure);}}>Retry</button>}</div>
