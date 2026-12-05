@@ -1,5 +1,9 @@
 # DexxaDate next update
 
+**5 December 2026 — launch check 10 passed on LAN staging.** The fictional member submitted report `eee25271-646c-4348-944e-76cf51bd66ba` and the reviewer supplied the “Decision recorded” confirmation after submitting the warning. Checks 1 and 10 have passed. Ten of twelve remain open. Check 11 still awaits operator alert receipt.
+
+**3 December 2026, release b37d3aa.** All 163 distinct automated cases passed across the full run and media retest. The first run passed 154 and failed nine media cases because the checkout could not locate the encoders. With the installed FFmpeg and FFprobe paths set, all 11 cases in the affected files passed. The generated-fixture restore verified all seven stores. Local provider preflight reported all integrations off. Staging SSH and HTTPS timed out at the last known address. The DexxaDate VM was started; its Ubuntu console displayed a CPU soft-lockup warning. No additional live acceptance result was obtained. Launch checks remain 1 of 12 passed.
+
 **Combined core candidate, 3 December 2026.** The member app and profile service include default sharing for new profiles, per-field visibility and multi-select checkboxes. Existing saved sharing choices are preserved. Authenticator enrollment includes an on-device QR code and manual key. The Ubuntu rehearsals and their receipts are tracked separately from product changes. Check 10 awaits the reviewer decision; check 11 awaits operator alert delivery.
 
 **Launch check 10, staging report received.** On 26 November 2026 the operator confirmed one authenticator-enrolled reviewer and receipt of fictional member report `eee25271-646c-4348-944e-76cf51bd66ba` on LAN staging at 192.168.100.68. The rehearsal used a seeded closed connection. A saved warning on this report still needs confirmation.

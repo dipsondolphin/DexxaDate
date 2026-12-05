@@ -24,6 +24,8 @@ test('detect a missing post-backup erasure receipt even after auth alone was rec
   const db=new DatabaseSync(path.join(dir,'profiles.sqlite'));
   try{db.exec(receipt);}finally{db.close();}
   assert.equal(checkRestoredErasures(dir,reference).ok,true);
+  assert.equal(checkRestoredErasures(dir,reference,2).ok,true);
+  assert.equal(checkRestoredErasures(dir,reference,'missing QA job').ok,false);
   assert.throws(()=>checkRestoredErasures(dir,path.join(dir,'auth.sqlite')));
   await rm(path.join(dir,'referrals.sqlite'));
   assert.throws(()=>checkRestoredErasures(dir,reference));
