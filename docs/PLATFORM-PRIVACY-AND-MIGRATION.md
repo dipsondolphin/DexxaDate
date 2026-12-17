@@ -43,6 +43,18 @@ node scripts/check-platform-restored-erasures.mjs --reference-auth /PRIVATE/curr
 
 The first command verifies receipts and absence of restored owner/actor references. The second replays missing deletions using the same checks/cleanup rules. Any pending vendor/financial cleanup or a fence with inconsistent resurrected rows keeps the restore unverified. Keep it isolated and remediate; never expose an older restore because a backup checksum alone matched. A real deployed overlay/restore rehearsal remains an acceptance task.
 
+## Pre-cutover reconciliation report
+
+`scripts/reconcile-platform.mjs` is a read-only companion to the staged import. It opens the same private auth, membership, referrals and relationships backup copies read-only, reads PostgreSQL in one `READ ONLY` repeatable-read transaction from a private `PLATFORM_RECONCILE_DATABASE_URL`, and prints counts plus 16-character one-way fingerprints only (`writes: 0`).
+
+```sh
+node scripts/reconcile-platform.mjs --auth=/PRIVATE/auth.sqlite --membership=/PRIVATE/membership.sqlite --referrals=/PRIVATE/referrals.sqlite --relationships=/PRIVATE/relationships.sqlite --environment=LIVE
+```
+
+Exit 1 means a blocking conflict: paid legacy access plus an open platform entitlement in the same environment (two authorities), a platform staff role with no legacy staff record, a platform member unknown to the account authority, a sandbox identity pass counted in LIVE, or an erasure-fenced UUID that still exists in legacy auth. Exit 2 means missing inputs. Decision categories (legacy identity without a platform badge, unmapped or missing staff roles, referral/platform credits, paid legacy memberships not staged or staged with a different plan/status) need an approved mapping; the report never converts them. Credits under unknown UUIDs are counted as retained pseudonymous history from completed erasures. Run it after each staged import and again immediately before any authority switch.
+
+Validation, 17 December 2026 (local container, Node 24.24.0, disposable PostgreSQL 16 migrated and seeded from this tree): the pure comparison test and the PostgreSQL CLI test (read-only, exit codes 0/1/2, dual-authority detection) passed 2/2 with `PLATFORM_RECONCILE_TEST_DATABASE_URL` set. It has not been run against operator snapshots.
+
 ## Validation and next work
 
 The full core regression passed **178 tests**, including actual worker tests with a seventh contract participant. The expanded backend tests exercise real disposable PostgreSQL, the Nest HTTP authorization boundary, 1,205-row encrypted paging, ownership, immutable snapshots, erasure/fences, history protection, staged imports/retries/concurrency, reversals and recovery. Results and hosted CI are recorded in [dated evidence](evidence/2026-12-17/README.md).

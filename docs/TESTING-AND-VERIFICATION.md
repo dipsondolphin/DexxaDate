@@ -54,6 +54,10 @@ This runs actual PostgreSQL/Redis transactions and fixture provider HTTP respons
 
 The [17 December core integration update](CORE-INTEGRATION-2026-12-17.md) records 176 core tests, 125 backend tests in 18 suites, five backup checks and the core production build passing locally. New HTTP regressions exercise the actual core gateway/session middleware and Nest Paystack receiver with fictional upstreams. They are distinct from an authenticated full-stack LAN exercise. Earlier LAN, provider and dependency-audit claims retain their original dates.
 
+## Pre-cutover reconciliation test
+
+`tests/platform-reconcile.test.mjs` runs in the core suite; its PostgreSQL CLI case is skipped unless `PLATFORM_RECONCILE_TEST_DATABASE_URL` names a disposable database. Prepare that database from `platform/` with `npm run build`, then `DATABASE_URL=... npm run db:deploy` and `npm run db:seed` (the case creates an entitlement and needs the seeded catalog). Then run `node --test tests/platform-reconcile.test.mjs` from the repository root.
+
 ## Next.js portal
 
 The [PostgreSQL privacy/migration guide](PLATFORM-PRIVACY-AND-MIGRATION.md) documents private required-store activation, dry-run/staged imports from coordinated SQLite backups, and isolated restore deletion overlays. The full core suite exercises the actual export/erasure workers with a seventh contract participant; the backend suite exercises real PostgreSQL and the Nest internal boundary. These source fixtures do not switch live authority or prove vendor cleanup.
