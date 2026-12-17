@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-17",
+  "github": {
+    "url": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50091073183",
+    "testedCommit": "66b3204c0b86d3281054b69634f4d164a1f81844",
+    "conclusion": "success",
+    "jobs": {"core": "success", "platform": "success", "portal": "success", "native-source": "success"},
+    "core": {"passed": 180, "failed": 0, "skipped": 0},
+    "coreFixtureRestore": "seven stores verified"
+  },
+  "providerFollowUp": {
+    "testedCommit": "540065be786e3f8700d1b1bfd4f530971c2a7ede",
+    "environment": "local disposable PostgreSQL and Redis, fixture provider responses",
+    "backend": {"passed": 143, "failed": 0, "suites": 20},
+    "backup": {"passed": 5, "failed": 0},
+    "change": "Stripe and Paddle cancellation proof and idempotent confirmation, including Paddle pause exclusion"
+  },
+  "cutoverRehearsal": {
+    "environment": "separate disposable PostgreSQL and coordinated fictional SQLite snapshots",
+    "dryRun": "passed",
+    "stagedImport": "passed",
+    "activation": "passed",
+    "paidThroughAndPoints": "preserved",
+    "rollback": "passed"
+  },
+  "liveActivation": "pending configuration and source reconciliation",
+  "actualVendorDeletionAndCancellation": "pending provider acceptance"
+}

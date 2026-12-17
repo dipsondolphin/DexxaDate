@@ -32,3 +32,5 @@ node scripts/confirm-identity-cleanup.mjs /PRIVATE/current-auth.sqlite REQUEST_U
 ```
 
 Retry the existing approved erasure job after the provider receipt is recorded. Work stays inside the private service network. Provider sandbox and production cleanup depend on the actual merchant and identity accounts, current configuration and provider receipts.
+
+The disposable rehearsal passed dry run, staged import, activation, paid-through and points continuity, and rollback. GitHub passed all four verification jobs with 180 core tests at `66b3204`. The provider confirmation follow-up at `540065b` passed 143 backend tests and five backup checks locally. That follow-up requires explicit provider proof for cancellation, including distinguishing Paddle cancellation from a pause. [Verification receipt](evidence/2026-12-17/financial-cutover.json) · [GitHub run](https://github.com/dipsondolphin/DexxaDate/actions/runs/50091073183) · [Paddle subscription changes](https://developer.paddle.com/api-reference/subscriptions/pause-subscription/)
