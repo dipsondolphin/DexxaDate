@@ -11,13 +11,16 @@ import {createInterface} from 'node:readline';
 import {encryptBackup,decryptBackup} from './backup-crypto.mjs';
 import {snapshotPrefix,fingerprintSelect} from './backup-sql.mjs';
 const exec=promisify(execFile),root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
-const {values}=parseArgs({options:{'config-dir':{type:'string'},rehearse:{type:'boolean',default:false}}});
+const {values}=parseArgs({options:{'config-dir':{type:'string'},rehearse:{type:'boolean',default:false},'public-sandbox':{type:'boolean',default:false}}});
 if(!values['config-dir'])throw Error('Provide --config-dir');
 const config=resolve(values['config-dir']),settings=parseEnv(await readFile(resolve(config,'compose.env'),'utf8')),
       runtime=parseEnv(await readFile(resolve(config,'platform.env'),'utf8'));
 if(runtime.BILLING_ENVIRONMENT!=='SANDBOX'||runtime.TRUST_ENVIRONMENT!=='SANDBOX'||resolve(settings.PLATFORM_CONFIG_DIR)!==config)throw Error('Use the isolated sandbox configuration');
-const compose=['compose','--project-name','dexxadate-platform-preview','--env-file',resolve(config,'compose.env'),
- '--project-directory',root,'-f',resolve(root,'compose.platform.yaml')];
+const project=values['public-sandbox']?'dexxa-sandbox-platform':'dexxadate-platform-preview';
+if(values['public-sandbox']&&settings.CORE_SERVICES_NETWORK!=='dexxa-sandbox-core_services')throw Error('Use the public sandbox core network');
+const compose=['compose','--project-name',project,'--env-file',resolve(config,'compose.env'),
+ '--project-directory',root,'-f',resolve(root,'compose.platform.yaml'),
+ ...(values['public-sandbox']?['-f',resolve(root,'compose.platform.public.yaml')]:[])];
 async function docker(args){try{return (await exec('docker',args,{timeout:120000,maxBuffer:1024*1024})).stdout.trim();}catch{throw Error('Docker backup operation failed');}}
 function streamCommand(args){const child=spawn('docker',args,{stdio:['pipe','pipe','pipe']});child.stderr.resume();const done=once(child,'close').then(([code])=>{if(code!==0)throw Error('Database stream operation failed');});done.catch(()=>{});return {child,done};}
 const psql=(id,sql)=>docker(['exec',id,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','solace_platform','-d','solace_platform','-c',sql]);
@@ -44,7 +47,7 @@ async function backup(){
   await Promise.all([encryptBackup(dump.child.stdout,file,runtime.PLATFORM_BACKUP_KEY),dump.done]);
   const proof=await fingerprint(id,snapshot);
   session.child.stdin.end('ROLLBACK;\n\\q\n');await session.done;
-  const record={format:1,project:'dexxadate-platform-preview',release:settings.PLATFORM_RELEASE,createdAt:new Date().toISOString(),
+  const record={format:1,project,release:settings.PLATFORM_RELEASE,createdAt:new Date().toISOString(),
    ciphertextSha256:await sha(file),fingerprint:proof};
   await writeFile(metadata,JSON.stringify(record,null,2)+'\n',{flag:'wx',mode:0o600});
   console.log('PASS consistent encrypted PostgreSQL backup ('+proof.length+' tables).');
