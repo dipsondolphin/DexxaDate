@@ -56,6 +56,8 @@ The [17 December core integration update](CORE-INTEGRATION-2026-12-17.md) record
 
 ## Next.js portal
 
+The [PostgreSQL privacy/migration guide](PLATFORM-PRIVACY-AND-MIGRATION.md) documents private required-store activation, dry-run/staged imports from coordinated SQLite backups, and isolated restore deletion overlays. The full core suite exercises the actual export/erasure workers with a seventh contract participant; the backend suite exercises real PostgreSQL and the Nest internal boundary. These source fixtures do not switch live authority or prove vendor cleanup.
+
 ```sh
 cd web-next
 npm ci

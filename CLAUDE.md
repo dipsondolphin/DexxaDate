@@ -36,6 +36,8 @@ This is the full source handoff for a women-led relationship platform by DexxaBy
 
 ## Updating the handoff
 
+The [PostgreSQL privacy and migration guide](docs/PLATFORM-PRIVACY-AND-MIGRATION.md) supersedes the old blanket statement that no new-store participation exists. Required-store export/erasure and staged legacy import now exist in source. Their deployment, vendor cleanup and single-authority activation remain separate; staging must never grant paid benefits.
+
 The public GitHub [four-job verification passed](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) at code commit `879c397` on 17 December, including all 176 core tests. Use `npm run test:core` after `build:core` to select the member build from a fresh checkout. See [the exact receipt](docs/evidence/2026-12-17/github-core-integration.json); documentation-only follow-ups do not imply another full run.
 
 Record each change's purpose, implementation, evidence/date/environment and remaining limitations. Update the relevant acceptance row and `docs/NEXT-UPDATE.md`; keep historical reports dated. Re-run only checks justified by changes or unresolved risks. Never replace tests with successful-looking fixture claims, disable safety checks to make acceptance pass, or mark public launch ready because the LAN smoke is green.

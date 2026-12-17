@@ -1,3 +1,4 @@
+import {platformPrivacyOrigins} from './platform-privacy.mjs';
 import {randomBytes,randomUUID,hkdfSync} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {Readable} from 'node:stream';
@@ -15,14 +16,15 @@ export function exportCoordinator(db,{tx,matches,password,mfa}){
  const configured=process.env.PRIVACY_EXPORT_KEY;
  const master=configured||(/^[a-fA-F0-9]{64}$/.test(process.env.AUTH_EMAIL_KEY||'')?Buffer.from(hkdfSync('sha256',Buffer.from(process.env.AUTH_EMAIL_KEY,'hex'),Buffer.from('solace-export'),Buffer.from('envelope-v1'),32)).toString('hex'):null);
  if(master&&!/^[a-fA-F0-9]{64}$/.test(master))throw Error('PRIVACY_EXPORT_KEY must contain 64 hex characters');
- const origins={profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107'};
+ const origins={profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107',...platformPrivacyOrigins(db)};
+ if(origins.platform&&!exportServices.includes('platform'))exportServices.push('platform');
  const keyFor=j=>open(j.key_envelope,master,'export-key|'+j.id).toString('hex');
  function discard(j,status){dropSnapshot(db,j.id);db.prepare('DELETE FROM privacy_export_chunks WHERE job=?').run(j.id);db.prepare('UPDATE privacy_export_jobs SET status=?,key_envelope=NULL,lease=NULL,lease_until=0 WHERE id=?').run(status,j.id);}
  function sweep(){expireSnapshots(db);for(const j of db.prepare("SELECT j.*,a.auth_version AS current_version,a.deletion_requested_at FROM privacy_export_jobs j LEFT JOIN accounts a ON a.id=j.account WHERE j.key_envelope IS NOT NULL").all())if(j.expires_at<=Date.now()||j.current_version==null||j.current_version!==j.auth_version||j.deletion_requested_at)discard(j,j.expires_at<=Date.now()?'expired':'cancelled');
   db.prepare("DELETE FROM privacy_export_jobs WHERE key_envelope IS NULL AND expires_at<?").run(Date.now()-7*exportTTL);
  }
  sweep();const timer=setInterval(()=>{try{tx(sweep);}catch{}},60000);timer.unref();
- function view(j){return{id:j.id,status:j.status,canRetry:j.status==='failed'&&Boolean(j.key_envelope),completedStores:Math.min(j.cursor,6),totalStores:6,records:j.records,bytes:j.bytes,createdAt:j.created_at,expiresAt:new Date(j.expires_at).toISOString(),completedAt:j.completed_at,error:j.last_error,format:'Gzip-compressed JSON Lines'};}
+ function view(j){return{id:j.id,status:j.status,canRetry:j.status==='failed'&&Boolean(j.key_envelope),completedStores:Math.min(j.cursor,exportServices.length),totalStores:exportServices.length,records:j.records,bytes:j.bytes,createdAt:j.created_at,expiresAt:new Date(j.expires_at).toISOString(),completedAt:j.completed_at,error:j.last_error,format:'Gzip-compressed JSON Lines'};}
  async function prove(req,claims){const b=await json(req);password(b.password);const user=db.prepare('SELECT * FROM accounts WHERE id=?').get(claims.sub);if(!await matches(b.password,user))throw new DomainError(403,'Current password is incorrect');
   const result=tx(()=>{activeSession(db,claims,{allowPrivacy:true});if(db.prepare('SELECT password FROM accounts WHERE id=?').get(claims.sub)?.password!==user.password)throw new DomainError(409,'Credentials changed. Sign in again.');return mfa.consumeForRecovery(claims.sub,b.code,'privacy_export');});if(result.denied)throw new DomainError(result.denied,result.message);return user;
  }
@@ -45,7 +47,7 @@ export function exportCoordinator(db,{tx,matches,password,mfa}){
      if(stored+payload.length>256*1024*1024||current.bytes+p.bytes>128*1024*1024)throw new DomainError(507,'Export storage limit reached. Contact support for a managed export.');
      db.prepare('INSERT INTO privacy_export_chunks VALUES(?,?,?,?,?,?,?,?)').run(job.id,job.account,service,p.index,payload,p.hash,p.bytes,p.records);
     }
-    const done=!data.page||job.page+1===s.pages,cursor=job.cursor+(done?1:0),finished=cursor===6;
+    const done=!data.page||job.page+1===s.pages,cursor=job.cursor+(done?1:0),finished=cursor===exportServices.length;
     if(done){const totals=db.prepare('SELECT count(*) AS pages,coalesce(sum(bytes),0) AS bytes,coalesce(sum(records),0) AS records FROM privacy_export_chunks WHERE job=? AND service=?').get(job.id,service);if(totals.pages!==s.pages||totals.bytes!==s.bytes||totals.records!==s.records)throw Error('Incomplete snapshot');}
     db.prepare('UPDATE privacy_export_jobs SET status=?,cursor=?,page=?,attempts=0,next_attempt=0,lease=NULL,lease_until=0,manifest=?,bytes=bytes+?,records=records+?,last_error=\'\',completed_at=? WHERE id=?').run(finished?'ready':'queued',cursor,done?0:job.page+1,JSON.stringify(manifest),data.page?.bytes||0,data.page?.records||0,finished?new Date().toISOString():null,job.id);
     if(finished){dropSnapshot(db,job.id);authAudit(db,job.account,'privacy.export_ready',job.id);}
@@ -79,7 +81,7 @@ export function exportCoordinator(db,{tx,matches,password,mfa}){
    if(match[2]==='retry'){if(j.status!=='failed'||!j.key_envelope)throw new DomainError(409,'Only an unexpired failed export can be retried');db.prepare("UPDATE privacy_export_jobs SET status='queued',attempts=0,next_attempt=0,last_error='' WHERE id=?").run(j.id);return{status:'queued'};}
    if(j.status!=='ready'||!j.key_envelope)throw new DomainError(409,'This export is not ready or has expired');
    let manifest,key;const pages=[];
-   try{manifest=JSON.parse(j.manifest);key=keyFor(j);if(!Array.isArray(manifest)||manifest.length!==6)throw Error();for(const [i,s]of manifest.entries()){if(!validSnapshotSummary(s,j.account,j.id,exportServices[i],j.expires_at))throw Error();let bytes=0,records=0;const datasets=Object.fromEntries(Object.keys(s.datasets).map(k=>[k,0]));
+   try{manifest=JSON.parse(j.manifest);key=keyFor(j);if(!Array.isArray(manifest)||manifest.length!==exportServices.length)throw Error();for(const [i,s]of manifest.entries()){if(!validSnapshotSummary(s,j.account,j.id,exportServices[i],j.expires_at))throw Error();let bytes=0,records=0;const datasets=Object.fromEntries(Object.keys(s.datasets).map(k=>[k,0]));
     for(let page=0;page<s.pages;page++){const row=db.prepare('SELECT * FROM privacy_export_chunks WHERE job=? AND service=? AND page=?').get(j.id,s.service,page);if(!row)throw Error();const verified=verifyExportPage({...row,index:page,payload:Buffer.from(row.payload).toString('base64')},key,j.id,s.service);bytes+=row.bytes;records+=row.records;for(const r of verified.lines)datasets[r.dataset]++;pages.push({service:s.service,page,hash:row.hash});}
     if(bytes!==s.bytes||records!==s.records||JSON.stringify(datasets)!==JSON.stringify(s.datasets))throw Error();}
    }catch{discard(j,'failed');db.prepare("UPDATE privacy_export_jobs SET last_error='Stored export failed integrity checks. Remove it and request a new file.' WHERE id=?").run(j.id);throw new DomainError(409,'Stored export failed integrity checks. No download was produced.');}

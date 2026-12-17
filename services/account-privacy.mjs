@@ -1,3 +1,4 @@
+import {platformPrivacyOrigins} from './platform-privacy.mjs';
 import {randomUUID} from 'node:crypto';
 import {activeSession,authAudit} from './auth-store.mjs';
 import {json,sign} from './runtime.mjs';
@@ -10,6 +11,7 @@ export const privacyPurposes=[
 ];
 const noticeVersion='privacy-controls-2026-11-05';
 export function accountPrivacy(db,{tx,matches,password,mfa}) {
+ const platformOrigins=platformPrivacyOrigins(db);
  db.exec(`CREATE TABLE IF NOT EXISTS privacy_settings(account TEXT PRIMARY KEY,version INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS privacy_consents(account TEXT NOT NULL,purpose TEXT NOT NULL,granted INTEGER NOT NULL,notice_version TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(account,purpose));
  CREATE TABLE IF NOT EXISTS privacy_consent_events(id INTEGER PRIMARY KEY AUTOINCREMENT,account TEXT NOT NULL,purpose TEXT NOT NULL,granted INTEGER NOT NULL,notice_version TEXT NOT NULL,created_at TEXT NOT NULL);
@@ -68,7 +70,7 @@ export function accountPrivacy(db,{tx,matches,password,mfa}) {
    }
    if(p==='/privacy/export'&&req.method==='POST') {
     const body=await json(req),user=await credentials(body,claims.sub);validProof(tx(()=>{const factor=proof(claims,user,body);if(factor.denied)return factor;if(db.prepare("SELECT count(*) AS n FROM auth_audit WHERE account=? AND event='privacy.export_requested' AND created_at>?").get(claims.sub,new Date(Date.now()-3600000).toISOString()).n>=5)throw new DomainError(429,'Up to five export requests are available per hour');authAudit(db,claims.sub,'privacy.export_requested','');return factor;}));
-    const local=privateExport(db,'auth',claims.sub),origins={profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107'};
+    const local=privateExport(db,'auth',claims.sub),origins={profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107',...platformOrigins};
     const results=await Promise.all(Object.entries(origins).map(async([service,origin])=>{
      try {const r=await fetch(origin+'/internal/privacy-export',{headers:{Authorization:'Bearer '+sign({sub:'privacy-service',scope:'privacy-export',account:claims.sub})},signal:AbortSignal.timeout(1800)});
       if(r.status===409)throw new DomainError(409,'This account requires a larger asynchronous export. No partial download was produced.');

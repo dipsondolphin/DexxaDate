@@ -74,6 +74,10 @@ services:
       HOSPITALITY_URL: http://hospitality:4107
       HOST: 0.0.0.0
       SERVICE: auth
+      PLATFORM_ENABLED: ${PLATFORM_ENABLED:-false}
+      PLATFORM_PRIVACY_ENABLED: ${PLATFORM_PRIVACY_ENABLED:-false}
+      PLATFORM_API_URL: ${PLATFORM_API_URL:-}
+      PLATFORM_HTTP_SERVICE_HOSTS: ${PLATFORM_HTTP_SERVICE_HOSTS:-}
     restart: unless-stopped
     mem_limit: 256m
     cap_drop: [ALL]

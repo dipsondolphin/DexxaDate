@@ -58,6 +58,8 @@ Public GitHub [verification passed all four jobs](https://github.com/dipsondolph
 
 ## Remaining work and sequence
 
+The subsequent [PostgreSQL privacy and staged import update](PLATFORM-PRIVACY-AND-MIGRATION.md) adds the seventh export/erasure participant, persisted requirement, encrypted snapshots, deletion fences, recovery overlay and atomic read-only-source membership/referral staging. Those implementation gaps are now covered. Real deployment/vendor cleanup and live authority cutover remain open; the sequence below describes those remaining activation/acceptance steps, not an absence of the new source.
+
 1. Continue authenticated member/staff integration and reconcile old/new account, membership, credit, badge and role state before switching authorities.
 2. Add new PostgreSQL and every enabled vendor to privacy export/erasure. Prove deletion propagation and recovery overlays; close authorized staged QA deletion.
 3. Obtain cloud IP/SSH identity and public hostname; configure trusted HTTPS, private networks, persistence, least privilege, secrets, off-host backup/key recovery and monitoring. No cloud target was supplied in this chat.

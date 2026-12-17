@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-17",
+  "scope": "Local source/fixture verification; no member-data migration or deployment",
+  "core": {"passed": 178, "failed": 0, "skipped": 0, "durationMs": 224666.2192},
+  "backend": {"passed": 136, "failed": 0, "suites": 19},
+  "backup": {"passed": 5, "failed": 0},
+  "configuration": {"passed": 5, "failed": 0},
+  "privacy": {"seventhParticipantWorkerContracts": "passed", "encryptedPagingRecordsExercised": 1205, "authorizationAndLeaseChecks": "passed", "erasureAndWriteFences": "passed", "isolatedRecoveryChecks": "passed"},
+  "migration": {"dryRun": "passed", "atomicStaging": "passed", "repeatAndConcurrentImports": "passed", "sourceConflicts": "rejected", "erasedOwners": "rejected", "heldPointsAndReversals": "preserved", "authorityChanged": false, "memberDataUsed": false},
+  "paystackSandbox": {"readOnlyAuthenticationHttpStatus": 200, "localWebhookSignatureAndTamperChecks": "passed", "chargesCreated": 0, "messagesSent": 0, "providerGeneratedCallback": "not exercised", "credentialValuesIncluded": false},
+  "remaining": ["joint deployment and required-store activation", "external vendor/billing cleanup acceptance", "operator snapshot import/reconciliation", "single-authority financial cutover and rollback", "deployed deletion-aware restore rehearsal", "existing provider/public/device launch acceptance"],
+  "publicLaunchReady": false
+}

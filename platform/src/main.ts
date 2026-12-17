@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import {PlatformPrivacy} from "./privacy";
+import {PrivacyController,PrivacyAuthority} from "./privacy.controller";
 import { ContactVerification, OtpDelivery } from './contacts';
 import { ContactController } from './contacts.controller';
 import { AwsFaceVerification } from './aws-face';
@@ -54,6 +56,7 @@ if (stores && !enabled)
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }])],
   controllers: [
     PricingController,
+    PrivacyController,
     HealthController,
     ...(contacts?[ContactController]:[]),
     ...(contacts?[TrustController,TrustAdminController,TrustWebhooksController,CameraHandoffController]:[]),
@@ -76,6 +79,8 @@ if (stores && !enabled)
   ],
   providers: [
     Database,
+    PlatformPrivacy,
+    PrivacyAuthority,
     Observability,
     EntitlementService,
     ...(contacts?[ContactVerification,OtpDelivery]:[]),

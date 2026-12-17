@@ -12,6 +12,8 @@ Release `ffdf8e1e22cb` runs at `https://192.168.100.68:8444/`. All 11 LAN HTTPS 
 
 ## Original core launch acceptance
 
+PostgreSQL export/erasure participation, database resurrection guards, recovery-overlay tooling and staged membership/referral import are now implemented and locally tested. See [the new module guide](PLATFORM-PRIVACY-AND-MIGRATION.md). Deployment activation, actual vendor cleanup, a real restored-database overlay and single-authority financial cutover remain open. Staged records do not activate member benefits.
+
 The [12-scenario core acceptance ledger](FINAL-ACCEPTANCE.md) still has **10 open scenarios**. Export check 1 and reporting/decision check 10 passed. The separate 11-check deployment batch does not renumber that ledger.
 
 | Existing check | Still required |

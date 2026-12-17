@@ -1,0 +1,48 @@
+model PrivacyErasureFence {
+ memberId String @id @map("member_id") @db.Uuid
+ jobId String @unique @map("job_id") @db.Uuid
+ erasedAt DateTime @default(now()) @map("erased_at") @db.Timestamptz(3)
+ @@map("platform_erasure_fences")
+}
+model PrivacySnapshot {
+ jobId String @id @map("job_id") @db.Uuid
+ memberId String @map("member_id") @db.Uuid
+ keyHash String @map("key_hash") @db.Char(64)
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+ summary Json
+ pages Json
+ @@index([expiresAt])
+ @@map("platform_privacy_snapshots")
+}
+model LegacyMembershipGrant {
+ memberId String @id @map("member_id") @db.Uuid
+ batchId String @map("batch_id") @db.Uuid
+ sourceHash String @map("source_hash") @db.Char(64)
+ plan String
+ status String
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+ importedAt DateTime @default(now()) @map("imported_at") @db.Timestamptz(3)
+ @@map("legacy_membership_grants")
+}
+model LegacyReferralCredit {
+ sourceId String @id @map("source_id") @db.Uuid
+ memberId String @map("member_id") @db.Uuid
+ batchId String @map("batch_id") @db.Uuid
+ amount Int
+ reversalOf String? @unique @map("reversal_of") @db.Uuid
+ held Boolean @default(false)
+ reason String
+ sourceHash String @map("source_hash") @db.Char(64)
+ recordedAt DateTime @map("recorded_at") @db.Timestamptz(3)
+ @@index([memberId])
+ @@map("legacy_referral_credits")
+}
+model LegacyMigrationReceipt {
+ batchId String @id @map("batch_id") @db.Uuid
+ manifestHash String @map("manifest_hash") @db.Char(64)
+ memberships Int
+ movements Int
+ points BigInt
+ importedAt DateTime @default(now()) @map("imported_at") @db.Timestamptz(3)
+ @@map("legacy_migration_receipts")
+}
