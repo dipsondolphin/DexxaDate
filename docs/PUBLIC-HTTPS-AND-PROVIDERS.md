@@ -81,6 +81,13 @@ The core environment file sets `SOLACE_HOST` and `DEXXA_BILLING_HOST` to bare ho
 
 Once the target configuration is approved, start the core and platform together. Initialize and verify the PostgreSQL schema, then rehearse or apply the coordinated migration with the verified inputs. Public DNS and trusted TLS issuance must succeed on the chosen host before vendor deliveries are accepted. Take and rehearse the deployment's encrypted backup before moving real member data.
 
+The production backup command reads the selected PostgreSQL database and verifies the encrypted copy in a temporary container with no network access.
+
+```sh
+node ops/platform/backup.mjs --public-production --rehearse \
+  --config-dir "$HOME/.config/dexxadate/production/platform"
+```
+
 ## Acceptance
 
 Run the public boundary check from outside the private LAN with the system public trust store. It checks both hosts, the member catalogue's billing link, closed legacy checkout, anonymous access controls and rejection of unsigned callbacks.

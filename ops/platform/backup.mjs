@@ -11,16 +11,20 @@ import {createInterface} from 'node:readline';
 import {encryptBackup,decryptBackup} from './backup-crypto.mjs';
 import {snapshotPrefix,fingerprintSelect} from './backup-sql.mjs';
 const exec=promisify(execFile),root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
-const {values}=parseArgs({options:{'config-dir':{type:'string'},rehearse:{type:'boolean',default:false},'public-sandbox':{type:'boolean',default:false}}});
+const {values}=parseArgs({options:{'config-dir':{type:'string'},rehearse:{type:'boolean',default:false},
+ 'public-sandbox':{type:'boolean',default:false},'public-production':{type:'boolean',default:false}}});
 if(!values['config-dir'])throw Error('Provide --config-dir');
+if(values['public-sandbox']&&values['public-production'])throw Error('Choose one public backup environment');
+const publicStage=values['public-production']?'production':values['public-sandbox']?'sandbox':null;
+const environment=publicStage==='production'?'LIVE':'SANDBOX';
 const config=resolve(values['config-dir']),settings=parseEnv(await readFile(resolve(config,'compose.env'),'utf8')),
       runtime=parseEnv(await readFile(resolve(config,'platform.env'),'utf8'));
-if(runtime.BILLING_ENVIRONMENT!=='SANDBOX'||runtime.TRUST_ENVIRONMENT!=='SANDBOX'||resolve(settings.PLATFORM_CONFIG_DIR)!==config)throw Error('Use the isolated sandbox configuration');
-const project=values['public-sandbox']?'dexxa-sandbox-platform':'dexxadate-platform-preview';
-if(values['public-sandbox']&&settings.CORE_SERVICES_NETWORK!=='dexxa-sandbox-core_services')throw Error('Use the public sandbox core network');
+if(runtime.BILLING_ENVIRONMENT!==environment||runtime.TRUST_ENVIRONMENT!==environment||resolve(settings.PLATFORM_CONFIG_DIR)!==config)throw Error('Use the matching private stage configuration');
+const project=publicStage?`dexxa-${publicStage}-platform`:'dexxadate-platform-preview';
+if(publicStage&&settings.CORE_SERVICES_NETWORK!==`dexxa-${publicStage}-core_services`)throw Error('Use the matching public stage core network');
 const compose=['compose','--project-name',project,'--env-file',resolve(config,'compose.env'),
  '--project-directory',root,'-f',resolve(root,'compose.platform.yaml'),
- ...(values['public-sandbox']?['-f',resolve(root,'compose.platform.public.yaml')]:[])];
+ ...(publicStage?['-f',resolve(root,'compose.platform.public.yaml')]:[])];
 async function docker(args){try{return (await exec('docker',args,{timeout:120000,maxBuffer:1024*1024})).stdout.trim();}catch{throw Error('Docker backup operation failed');}}
 function streamCommand(args){const child=spawn('docker',args,{stdio:['pipe','pipe','pipe']});child.stderr.resume();const done=once(child,'close').then(([code])=>{if(code!==0)throw Error('Database stream operation failed');});done.catch(()=>{});return {child,done};}
 const psql=(id,sql)=>docker(['exec',id,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','solace_platform','-d','solace_platform','-c',sql]);
@@ -31,7 +35,7 @@ async function fingerprint(id,snapshot){
 }
 async function sha(file){const hash=createHash('sha256');for await(const part of createReadStream(file))hash.update(part);return hash.digest('hex');}
 async function backup(){
- const id=await docker([...compose,'ps','-q','platform-db']);if(!/^[a-f0-9]{12,64}$/.test(id))throw Error('The preview database must be running');
+ const id=await docker([...compose,'ps','-q','platform-db']);if(!/^[a-f0-9]{12,64}$/.test(id))throw Error('The selected database must be running');
  const directory=resolve(config,'../backups');await mkdir(directory,{recursive:true,mode:0o700});await chmod(directory,0o700);
  const base='platform-'+Date.now()+'-'+randomUUID(),file=resolve(directory,base+'.pgdump.aesgcm'),metadata=resolve(directory,base+'.json');
  const session=streamCommand(['exec','-i',id,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','solace_platform','-d','solace_platform']);
@@ -80,4 +84,4 @@ async function rehearse(saved){
  }
 }
 try{const saved=await backup();if(values.rehearse)await rehearse(saved);}
-catch{console.error('Backup/restore verification failed. Preview data was not replaced. Review Docker access, storage, the saved key and database health.');process.exitCode=1;}
+catch{console.error('Backup/restore verification failed. Review Docker access, storage, the saved key and database health.');process.exitCode=1;}
