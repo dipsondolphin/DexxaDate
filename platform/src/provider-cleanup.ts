@@ -31,7 +31,12 @@ export class ProviderCleanup {
  }
  async billing(memberId:string){
   const [subscriptions,authorizations]=await Promise.all([
-   this.db.entitlement.findMany({where:{memberId,autoRenews:true},select:{id:true},take:2}),
+   this.db.$queryRaw<{id:string}[]>`
+    SELECT e.id FROM entitlements e WHERE e.member_id=${memberId}::uuid AND
+      (e.auto_renews OR (e.subscription_reference IS NOT NULL AND e.source IN ('WEB_PAYSTACK','STRIPE','PADDLE') AND NOT EXISTS (
+       SELECT 1 FROM audit_log a WHERE a.target_type='subscription_cleanup' AND a.target_id=e.id AND a.service='provider-cleanup'
+        AND a.action=encode(sha256(convert_to(concat_ws('|',e.environment::text,e.source::text,e.subscription_reference,e.customer_code),'UTF8')),'hex')
+      ))) ORDER BY e.id LIMIT 1`,
    this.db.billingAuthorization.findMany({where:{memberId,revokedAt:null},select:{id:true},take:2}),
   ]);
   if(!subscriptions.length&&!authorizations.length)return false;
@@ -45,13 +50,16 @@ export class ProviderCleanup {
  private async stopSubscription(memberId:string,id:string){
   await this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT id FROM entitlements WHERE id=${id}::uuid FOR UPDATE`;
-   const row=await tx.entitlement.findFirst({where:{id,memberId,autoRenews:true}});
+   const row=await tx.entitlement.findFirst({where:{id,memberId}});
    if(!row)return;
    if(row.environment!==billingEnvironment()||!row.subscriptionReference||!row.customerCode||
     !['WEB_PAYSTACK','STRIPE','PADDLE'].includes(row.source)||
     await tx.dunningAttempt.count({where:{entitlementId:id,state:{in:['RUNNING','RETRY']}}}))throw new ConflictException('financial_reconciliation_required');
    const provider=this.router!.get(row.source),code=row.subscriptionReference,owner=row.customerCode;
+   const proof=createHash('sha256').update([row.environment,row.source,code,owner].join('|')).digest('hex');
+   if(!row.autoRenews&&await tx.accessAudit.findFirst({where:{targetType:'subscription_cleanup',targetId:id,service:'provider-cleanup',action:proof}}))return;
    const stopped=async()=>{
+    if(provider.renewalStopped)return provider.renewalStopped(code,owner);
     if(provider.managedSubscription){
      const sub=await provider.managedSubscription(code);
      if(sub.id!==code||sub.customerCode!==owner||sub.environment!==row.environment)throw new ConflictException('financial_reconciliation_required');
@@ -67,6 +75,7 @@ export class ProviderCleanup {
    }
    await tx.entitlement.update({where:{id},data:{autoRenews:false}});
    await tx.dunningAttempt.updateMany({where:{entitlementId:id,state:'PENDING'},data:{state:'DONE'}});
+   await tx.accessAudit.create({data:{targetType:'subscription_cleanup',targetId:id,service:'provider-cleanup',action:proof,requestId:id}});
   },{timeout:35000});
  }
  private async stopAuthorization(memberId:string,id:string){

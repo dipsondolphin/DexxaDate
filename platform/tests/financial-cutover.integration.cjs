@@ -6,6 +6,7 @@ const {ProviderCleanup}=require('../dist/provider-cleanup');
 const {PlatformPrivacy}=require('../dist/privacy');
 const {IdentityVerification}=require('../dist/identity-verification');
 const {PaystackAdapter}=require('../dist/paystack');
+const {PaddleAdapter}=require('../dist/paddle');
 const {LegacyMigration}=require('../dist/legacy-migration');
 if(!process.env.PRICING_TEST_DATABASE_URL)throw Error('Disposable PostgreSQL required');
 process.env.DATABASE_URL=process.env.PRICING_TEST_DATABASE_URL;
@@ -80,6 +81,7 @@ test('billing cleanup waits for proof and a retry observes a provider cancellati
  await expect(cleanup.billing(memberId)).rejects.toThrow('financial_reconciliation_required');
  expect(stopped).toBe(true);expect((await db.entitlement.findUnique({where:{id:ent.id}})).autoRenews).toBe(true);
  confirmed=true;expect(await cleanup.billing(memberId)).toBe(true);expect(calls).toBe(1);
+ expect(await cleanup.billing(memberId)).toBe(false);
  expect((await privacy.ready(memberId)).ready).toBe(true);
 });
 
@@ -93,4 +95,15 @@ test('Paystack authorization deactivation confirms the exact code and inactive s
  await adapter.deactivateAuthorization('AUTH_fixture');
  await adapter.deactivateAuthorization('AUTH_fixture');
  expect(reads.map(x=>x[1])).toEqual(['GET','POST','GET','GET']);
+});
+
+test('Paddle cleanup distinguishes scheduled pause from canceled renewal',async()=>{
+ const fetcher=global.fetch,reference='sub_'+'a'.repeat(26),customer='ctm_'+'a'.repeat(26);
+ process.env.PADDLE_API_ORIGIN='https://sandbox-api.paddle.com';process.env.PADDLE_SECRET_KEY='fictional-paddle-key';
+ let action='pause';global.fetch=async()=>Response.json({data:{id:reference,customer_id:customer,status:'active',scheduled_change:{action}}});
+ try{
+  const adapter=new PaddleAdapter();expect(await adapter.renewalStopped(reference,customer)).toBe(false);
+  action='cancel';expect(await adapter.renewalStopped(reference,customer)).toBe(true);
+  await expect(adapter.renewalStopped(reference,'ctm_'+'b'.repeat(26))).rejects.toThrow('owner mismatch');
+ }finally{global.fetch=fetcher;}
 });

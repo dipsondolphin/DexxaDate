@@ -41,7 +41,7 @@ export class PaddleAdapter implements PaymentProvider {
     const periodStart=new Date(s.current_billing_period.starts_at),periodEnd=new Date(s.current_billing_period.ends_at);
     if(!Number.isFinite(+periodStart)||!Number.isFinite(+periodEnd)||periodEnd<=periodStart)throw new ProviderError('Invalid Paddle billing period');
     return {id:ref(s.id,'sub'),customerCode:ref(s.customer_id,'ctm'),planCode:ref(s.items[0].price.id,'pri'),environment:billingEnvironment(),status:s.status,
-      periodStart,periodEnd,autoRenews:!s.scheduled_change&&s.status!=='canceled'};
+      periodStart,periodEnd,autoRenews:s.scheduled_change?.action!=='cancel'&&s.status!=='canceled'};
   }
   async verify(reference:string):Promise<VerifiedTransaction>{
     const t=await this.api('/transactions/'+ref(reference,'txn'));
@@ -78,6 +78,11 @@ export class PaddleAdapter implements PaymentProvider {
   async fetchDispute(reference:string){const r=await this.adjustment(reference);if(!['chargeback','chargeback_reverse','chargeback_warning'].includes(r.action))throw new ProviderError('Not a dispute');return {id:r.id,status:r.status,providerId:ref(r.transaction_id,'txn'),
     amountMinor:amount(r.totals?.total),currency:r.currency_code,resolution:r.action==='chargeback_reverse'?'merchant-accepted':null};}
   async cancelSubscription(input:{code:string}){await this.api('/subscriptions/'+ref(input.code,'sub')+'/cancel',{effective_from:'next_billing_period'});}
+  async renewalStopped(reference:string,customer:string){
+    const subscription=await this.api('/subscriptions/'+ref(reference,'sub'));
+    if(subscription.id!==reference||subscription.customer_id!==customer)throw new ProviderError('Subscription owner mismatch');
+    return subscription.status==='canceled'||subscription.scheduled_change?.action==='cancel';
+  }
   async chargeAuthorization():Promise<VerifiedTransaction>{throw new ProviderError('Paddle manages recurring billing; merchant retries are disabled');}
   async fetchSubscription(reference:string){const s=await this.managedSubscription(reference);return {code:s.id,emailToken:'',status:s.status,planCode:s.planCode,email:'',customerCode:s.customerCode,nextPaymentDate:s.periodEnd,createdAt:s.periodStart};}
 }

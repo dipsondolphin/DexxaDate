@@ -80,6 +80,11 @@ export class StripeAdapter implements PaymentProvider {
   async fetchRefund(reference:string){const r=await this.run(()=>this.client.refunds.retrieve(id(reference)));return {id:r.id,status:r.status==='succeeded'?'processed':r.status??'pending',providerId:id(r.payment_intent),amountMinor:minor(r.amount),currency:r.currency.toUpperCase()};}
   async fetchDispute(reference:string){const d=await this.run(()=>this.client.disputes.retrieve(id(reference)));return {id:d.id,status:d.status,providerId:id(d.payment_intent),amountMinor:minor(d.amount),currency:d.currency.toUpperCase(),resolution:d.status==='won'?'merchant-accepted':null};}
   async cancelSubscription(input:{code:string}){await this.run(()=>this.client.subscriptions.update(id(input.code),{cancel_at_period_end:true}),true);}
+  async renewalStopped(reference:string,customer:string){
+    const subscription=await this.run(()=>this.client.subscriptions.retrieve(id(reference)));this.mode(subscription.livemode);
+    if(subscription.id!==reference||id(subscription.customer)!==customer)throw new ProviderError('Subscription owner mismatch');
+    return subscription.status==='canceled'||subscription.cancel_at_period_end===true;
+  }
   async chargeAuthorization():Promise<VerifiedTransaction>{throw new ProviderError('Stripe manages recurring billing; merchant retries are disabled');}
   async fetchSubscription(reference:string){const s=await this.managedSubscription(reference);return {code:s.id,emailToken:'',status:s.status,planCode:s.planCode,email:'',customerCode:s.customerCode,nextPaymentDate:s.periodEnd,createdAt:s.periodStart};}
 }
