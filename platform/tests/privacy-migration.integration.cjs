@@ -107,3 +107,21 @@ test('all UUID ownership columns have database write fences and orphaned verific
  const missing=await db.$queryRawUnsafe("SELECT DISTINCT c.table_name FROM information_schema.columns c WHERE c.table_schema='public' AND c.column_name IN ('member_id','actor_id','reporter_id','blocker_id','blocked_id','granted_by','created_by','assigned_to','reviewed_by') AND c.table_name<>'platform_erasure_fences' AND NOT EXISTS(SELECT 1 FROM pg_trigger t JOIN pg_class r ON r.oid=t.tgrelid WHERE r.relname=c.table_name AND t.tgname='privacy_write_fence')");expect(missing).toEqual([]);
  await expect(db.trustProviderWebhook.create({data:{provider:'SUMSUB',digest:randomBytes(32).toString('hex'),checkId:randomUUID(),evidence:{}}})).rejects.toThrow('verification_owner_unavailable');
 });
+test('real financial rows retain amounts while billing email, checkout links and revoked tokens are removed',async()=>{
+ process.env.BILLING_ENCRYPTION_KEY=randomBytes(32).toString('hex');const {seal}=require('../dist/billing-crypto');
+ const owner=randomUUID(),sku='privacy_'+randomUUID(),job=randomUUID();
+ await db.product.create({data:{sku,kind:'SUBSCRIPTION',intervalMonths:1}});
+ const price=await db.priceCatalog.create({data:{sku,channel:'WEB',country:'US',currency:'USD',amountMinor:100n,effectiveFrom:new Date('2026-01-01')}});
+ const authorization=await db.billingAuthorization.create({data:{memberId:owner,environment:'SANDBOX',source:'WEB_PAYSTACK',encryptedToken:seal('fictional authorization'),keyVersion:'v1',consentedAt:new Date('2026-01-01'),revokedAt:new Date()}});
+ const virtual=await db.virtualAccount.create({data:{memberId:owner,environment:'SANDBOX',source:'WEB_PAYSTACK',providerRef:randomUUID(),encryptedDetail:seal('fictional bank detail'),keyVersion:'v1',disabledAt:new Date()}});
+ const entitlement=await db.entitlement.create({data:{memberId:owner,sku,environment:'SANDBOX',source:'WEB_PAYSTACK',state:'EXPIRED',autoRenews:false,authorizationId:authorization.id,customerCode:'fictional-customer',subscriptionReference:randomUUID()}});
+ const order=await db.paymentOrder.create({data:{memberId:owner,environment:'SANDBOX',requestKey:randomUUID(),priceId:price.id,entitlementId:entitlement.id,amountMinor:100n,currency:'USD',status:'PAID',emailCipher:seal('qa-billing@example.test')}});
+ const attempt=await db.paymentAttempt.create({data:{orderId:order.id,environment:'SANDBOX',source:'WEB_PAYSTACK',providerReference:randomUUID(),idempotencyKey:randomUUID(),state:'SUCCEEDED',checkoutCipher:seal('https://fictional.example.test/checkout')}});
+ expect((await privacy.export(owner)).datasets.accountData.find(x=>x.table==='orders').billingEmail).toBe('qa-billing@example.test');
+ await privacy.erase(owner,job);
+ const retained=await db.paymentOrder.findUniqueOrThrow({where:{id:order.id}});expect(retained.amountMinor).toBe(100n);expect(retained.memberId).not.toBe(owner);expect(retained.emailCipher).toBeNull();
+ expect((await db.paymentAttempt.findUniqueOrThrow({where:{id:attempt.id}})).checkoutCipher).toBeNull();
+ expect((await db.billingAuthorization.findUniqueOrThrow({where:{id:authorization.id}})).encryptedToken).toHaveLength(0);
+ expect((await db.virtualAccount.findUniqueOrThrow({where:{id:virtual.id}})).encryptedDetail).toHaveLength(0);
+ const e=await db.entitlement.findUniqueOrThrow({where:{id:entitlement.id}});expect(e.state).toBe('REVOKED');expect(e.customerCode).toBeNull();expect(e.subscriptionReference).toBeNull();expect(await privacy.recoveryCheck(owner,job)).toBe(true);
+});

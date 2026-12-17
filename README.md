@@ -9,6 +9,7 @@ This public repository preserves the full source and the user's requirements, co
 - [Exact phased payments/verification request](docs/requirements/PHASED-PAYMENTS-AND-VERIFICATION.txt)
 - [Fresh-clone testing and manual GitHub workflow](docs/TESTING-AND-VERIFICATION.md)
 - [Latest core integration changes and test results](docs/CORE-INTEGRATION-2026-12-17.md)
+- [PostgreSQL export/deletion and staged membership/referral migration](docs/PLATFORM-PRIVACY-AND-MIGRATION.md)
 - [Dated, sanitized test/deployment evidence](docs/evidence/2026-12-06/README.md)
 - [All remaining work](docs/REMAINING-WORK.md), [core launch acceptance](docs/FINAL-ACCEPTANCE.md) and [cloud readiness](docs/CLOUD-READINESS-2026-12-06.md)
 

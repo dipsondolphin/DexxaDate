@@ -47,4 +47,6 @@ The first command verifies receipts and absence of restored owner/actor referenc
 
 The full core regression passed **178 tests**, including actual worker tests with a seventh contract participant. The expanded backend tests exercise real disposable PostgreSQL, the Nest HTTP authorization boundary, 1,205-row encrypted paging, ownership, immutable snapshots, erasure/fences, history protection, staged imports/retries/concurrency, reversals and recovery. Results and hosted CI are recorded in [dated evidence](evidence/2026-12-17/README.md).
 
+[All four hosted verification jobs passed](https://github.com/dipsondolphin/DexxaDate/actions/runs/50040555154) at runtime commit `c08ba9f`. A later financial-retention regression brings the full local backend suite to 137 tests; it changes tests/evidence only. [The exact hosted receipt](evidence/2026-12-17/github-privacy-migration.json) distinguishes those counts.
+
 Next: deploy the joint build with the required-store latch enabled, finish approved provider cleanup contracts, perform staged imports on coordinated operator snapshots, then implement/rehearse single-authority cutover. The original launch ledger keeps its existing IDs/status; these fixture checks do not complete live deletion, payment, recovery or device acceptance.
