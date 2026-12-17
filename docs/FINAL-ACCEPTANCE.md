@@ -1,19 +1,21 @@
 # DexxaDate combined acceptance session
 
-Checks 1 (privacy export) and 10 (member report to reviewer decision) passed on LAN staging. The ten rows below remain open. Use the same candidate revision throughout the session and record its revision, environment, date and outcome for each row.
+Checks 1 (privacy export) and 10 (member report to reviewer decision) passed on LAN staging. Of the ten checks carried into cloud acceptance, one has passed and nine remain open. Record the revision, environment, date and outcome for every remaining check.
 
-| Check | Acceptance exercise | Evidence to retain |
+| Check | Cloud status | Acceptance evidence |
 | --- | --- | --- |
-| 2 · Account deletion | A Global Admin reviews the existing fictional deletion, confirms the account and approves it with a fresh authenticator code. Wait for the worker to finish. | Completed job, six store receipts and denied access for the erased account |
-| 3 · Backup recovery | Restore the pre-deletion backup in isolation. Reconcile the completed deletion before exposing the restored services. Compare receipts against a separate current snapshot and check the erased member and media are inaccessible. | Named QA job found, zero missing receipts across six stores and an application access check |
-| 4 · Public HTTPS | Open the public sandbox from outside the LAN. Exercise HTTP redirection, certificate validation, member page, API and callback routes. | Public origin, certificate result and sandbox release check output |
-| 5 · Recovery email | Request a reset for a controlled mailbox. Use its delivered link, verify the new password and MFA, and retry the used link. | Inbox delivery, successful reset and rejected second use |
-| 6 · Identity provider | Use the provider-hosted sandbox with fictional documents. Complete its callback and check the recorded status. Sandbox results keep live discovery locked. Validate real verified access separately using an approved participant and the provider's live flow. | Provider and application references, resulting status and environment |
-| 7 · Sandbox payments | Complete one USD test checkout per enabled provider: Stripe, Paystack and Flutterwave. Replay each signed callback. | Three reconciled references, one payment per checkout and Free entitlement |
-| 8 · Subscription lifecycle | Exercise the recurring Stripe flow with provider test events for renewal, failed payment and cancellation. Verify period, access and replay handling after each change. | Provider event references and matching membership history |
-| 9 · Two-phone journey | On two physical phones with eligible accounts, complete discovery, woman-initiated interest, acceptance, first message, reply, notification and block. | Phone/browser versions and results from both participants |
-| 11 · Operational alert | Use the existing staging email rehearsal and confirm receipt at the designated operator mailbox. Rollback and the 450-request capacity rehearsal already passed. | Provider acceptance and inbox confirmation |
-| 12 · Live paid access | After sandbox payment acceptance, confirm the displayed USD amount and obtain the payer's authorization for one live Plus purchase. Verify receipt and paid access. | Provider reference, amount, receipt and entitlement |
+| 2 · Account deletion | Passed in the cloud sandbox. A reviewer approved a fictional account with a fresh authenticator code. | The worker completed with seven store receipts, including PostgreSQL. Sign-in and profile access failed for the erased account. |
+| 3 · Backup recovery | Partial. The guard rejected a pre-deletion SQLite restore. An isolated post-deletion recovery had all six SQLite receipts and preserved the PostgreSQL erasure record. | Replay the approved deletion against the older backup in isolation. Verify current receipts and confirm that the member and media are inaccessible before exposing a recovered service. |
+| 4 · Public HTTPS | Blocked. Cloudflare returned HTTP 403 and the origin could not complete certificate issuance. | Verify HTTP redirection, public certificate trust, member and billing pages, API and callback routes. |
+| 5 · Recovery email | Pending Resend setup and inbox delivery. | Use a delivered reset link, confirm the new password and MFA, and verify that the used link is rejected. |
+| 6 · Identity provider | Pending provider setup. | Record a provider-hosted sandbox result and callback. Separately verify live member access with an approved participant. Sandbox results must keep live discovery locked. |
+| 7 · Sandbox payments | Partial. Both callback handlers rejected invalid signatures and deduplicated signed fictional events. Flutterwave accepted a read-only sandbox API request. The Paystack test API returned HTTP 403 from the cloud host. | Complete a USD test checkout with Paystack and one with Flutterwave. Verify genuine provider deliveries, one payment per checkout and sandbox entitlement behavior. |
+| 8 · Subscription lifecycle | Pending approved recurring routes for Paystack and Flutterwave. | Verify renewal, failed payment and cancellation against provider events, period dates, paid access and replay handling. |
+| 9 · Two-phone journey | Pending two eligible test accounts on physical phones. | Verify discovery, woman-initiated interest, acceptance, first message, reply, notification and block. Record device and browser versions. |
+| 11 · Operational alert | Pending Resend setup and inbox confirmation. | Verify provider acceptance and delivery to the designated operator mailbox. Rollback and the 450-request capacity rehearsal passed separately. |
+| 12 · Live paid access | Pending sandbox payment acceptance, live configuration and the payer's approval of the displayed USD amount. | Verify a single authorized Plus purchase, its provider reference, receipt and paid access. |
+
+Cloud rehearsal on 17 December 2026 used app revision `37f7d51` and the isolated backup verifier from `e6997ca`. The encrypted PostgreSQL backup restored with matching row counts and SHA-256 fingerprints across 59 tables. Fresh production has a separate private database with zero payment orders and zero imported legacy membership or referral records. Checkout is frozen.
 
 ## Run the automated portion once
 
