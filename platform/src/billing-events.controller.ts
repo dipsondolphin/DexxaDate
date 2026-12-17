@@ -12,7 +12,9 @@ export class BillingEventsController {
   @Post('paystack')
   @HttpCode(200)
   @SkipThrottle()
-  async paystack(@Req() req: RawBodyRequest<Request>, @Headers('x-paystack-signature') signature?: string) {
+  async paystack(@Req() req: RawBodyRequest<Request>, @Headers('paystack-signature') modern?: string, @Headers('x-paystack-signature') legacy?: string) {
+    // Never fall back from a present but invalid modern header to a legacy signature.
+    const signature=modern===undefined?legacy:modern;
     if (!req.rawBody || !signature) throw new BadRequestException('Missing signed delivery');
     await this.events.accept(req.rawBody, signature);
     return { received: true };

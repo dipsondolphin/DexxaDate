@@ -30,7 +30,7 @@ This is the full source handoff for a women-led relationship platform by DexxaBy
 - `mobile/`: React Native/Expo source and native configuration; previews are not store-ready releases.
 - The new service remains isolated until explicit legacy membership/credit/badge/staff cutover and new-store export/erasure participation are complete. Do not introduce two subscription authorities for the same members.
 - Providers, routes, prices, costs and legal eligibility require actual configuration and acceptance. New provider flags default off. Optional adapters do not imply merchant approval.
-- The latest recorded full verification is **6 December 2026**. This handoff was assembled **17 December 2026**. Do not represent old audit/test results as a fresh run or infer overall completion percentages from passing test counts.
+- Fresh local core/backend regression and the core production build passed **17 December 2026**; see [the integration update](docs/CORE-INTEGRATION-2026-12-17.md). The latest recorded LAN acceptance and full dependency audits remain **6 December 2026**. Do not represent old results as a fresh run or infer overall completion percentages from passing test counts.
 - Eleven preview HTTPS checks are separate from the original 12-scenario core launch ledger. That ledger still has checks 2–9, 11 and 12 open. Preserve IDs rather than resetting the remaining count.
 - Root `npm run build` is the sample experience; use `npm run build:core` for the actual member release.
 

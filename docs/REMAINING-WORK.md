@@ -1,6 +1,8 @@
-# Remaining work · 6 December 2026
+# Remaining work · updated 17 December 2026
 
 All 27 original areas remain tracked below. Implemented source, activated providers, external acceptance and public-launch approval are separate milestones. No new percentage is inferred from test counts.
+
+The optional core/platform bridge now has explicit private Docker wiring, current/legacy Paystack callback support and actual HTTP regression coverage. The [17 December update](CORE-INTEGRATION-2026-12-17.md) passed local core/backend/build checks. Broader member/staff integration, privacy participation and single-authority financial/verification cutover remain open; no deployed provider or launch scenario was closed by these fixture tests.
 
 ## Completed deployment checkpoint
 

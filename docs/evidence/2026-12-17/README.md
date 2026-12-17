@@ -1,6 +1,14 @@
-# Handoff publication checks · 17 December 2026
+# Publication and core integration checks · 17 December 2026
 
-These checks were run while preparing the complete GitHub handoff. They are distinct from the [6 December full application/LAN evidence](../2026-12-06/README.md).
+The initial checks below were run while preparing the complete GitHub handoff. They are distinct from the [6 December full application/LAN evidence](../2026-12-06/README.md). Later on 17 December, the repository was confirmed public and the core integration batch below was run afresh.
+
+## Core integration batch
+
+All **176 core tests**, **125 backend tests across 18 suites**, **five backup checks**, the member production build and Compose source checks passed. The backend used temporary PostgreSQL and a dedicated loopback Redis with fixture provider responses. The first backend attempt failed because that test Redis was stopped; the full rerun passed after restoring the disposable dependency. A missing-Redis preflight now fails before migrations without exposing private connection URLs. See [the machine-readable receipt](core-integration.json) and [changes, configuration and remaining core work](../../CORE-INTEGRATION-2026-12-17.md).
+
+The fresh batch did not rerun LAN/public HTTPS, vendor calls, physical devices or dependency audits. It did not activate provider/trust flags or switch member financial/verification authorities. The original launch scenarios retain their IDs and status.
+
+## Initial publication checks
 
 - Installed the native dependency tree with the committed lockfile: `npm ci` completed; its install audit reported zero vulnerabilities at that time.
 - Native TypeScript check passed; all **3 native source/session-policy tests passed** with zero failures/skips. No Android/iOS binary, physical-device or store release was produced.

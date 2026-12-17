@@ -1,6 +1,6 @@
 # DexxaDate / Solace project handoff
 
-Handoff assembled 17 December 2026. Latest recorded automated and LAN acceptance: 6 December 2026. The full requested enterprise platform is still in progress. The repository contains working source, tests, schemas, deployment tooling, accepted requirements and a release backlog; it is not a certification of public launch readiness.
+Handoff updated 17 December 2026, including fresh local core/backend regression. Latest recorded LAN acceptance: 6 December 2026. The full requested enterprise platform is still in progress. The now-public repository contains working source, tests, schemas, deployment tooling, accepted requirements and a release backlog; it is not a certification of public launch readiness.
 
 ## Requirements and intent
 
@@ -50,7 +50,9 @@ On 6 December: 169 core tests (zero failures/skips), 120 backend tests across 17
 
 The combined core runner exited **2** for missing acceptance inputs, with no failed code checks. Public staging, provider configuration and restored QA erasure evidence remained unavailable. Exact dated results are in [the readiness report](CLOUD-READINESS-2026-12-06.md). The 17 December handoff does not refresh those audit or production-readiness claims.
 
-The [17 December publication checks](evidence/2026-12-17/README.md) separately record fresh native dependency/type/policy checks, source hygiene, portable checker/packaging, documentation/evidence consistency and workflow validation. The manual GitHub workflow was dispatched, but GitHub prevented all jobs from starting due to account billing/spending-limit settings; the account owner must resolve that setting before rerunning. No GitHub-hosted green run is claimed here.
+The [17 December publication checks](evidence/2026-12-17/README.md) separately record fresh native dependency/type/policy checks, source hygiene, portable checker/packaging, documentation/evidence consistency and workflow validation. The earlier manual GitHub workflow was prevented from starting due to account billing/spending-limit settings while the repository was private; no test steps ran in that attempt. Check subsequent run evidence independently now that the source is public.
+
+The [17 December core integration update](CORE-INTEGRATION-2026-12-17.md) fixes the optional core-to-platform Docker wiring, current/legacy Paystack signature handling and controlled safety-outage responses. Fresh local validation passed **176 core tests**, **125 backend tests across 18 suites**, **five backup checks** and the member production build, with migrations/seeding repeated. Actual gateway/session and Nest HTTP tests use fictional upstream/provider fixtures; they do not establish deployed cutover or live payment acceptance. New-store privacy participation and legacy-state reconciliation remain the next core work.
 
 ## Remaining work and sequence
 

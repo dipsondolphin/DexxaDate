@@ -7,6 +7,7 @@ interface Config {
   checkoutOrigin: string;
   callbackUrl: string;
   secretKey: string;
+  webhookSecret?: string;
 }
 
 type Fields = Record<string, unknown>;
@@ -67,13 +68,15 @@ export class PaystackAdapter implements PaymentProvider {
   constructor(config: Config, private readonly fetcher: typeof fetch = fetch) {
     const {environment, apiOrigin, checkoutOrigin, secretKey, callbackUrl} = config;
     if (!['SANDBOX','LIVE'].includes(environment) || !new RegExp('^sk_' + (environment === 'LIVE' ? 'live' : 'test') + '_[A-Za-z0-9]{12,}$').test(secretKey)) throw new ProviderError('Paystack key and billing mode must match');
+    if (config.webhookSecret !== undefined && !/^whsec_[A-Za-z0-9_-]{12,}$/.test(config.webhookSecret)) throw new ProviderError('Invalid Paystack webhook signing configuration');
     if (httpsUrl(apiOrigin).href !== 'https://api.paystack.co/' || httpsUrl(checkoutOrigin).href !== 'https://checkout.paystack.com/') throw new ProviderError('Unexpected Paystack origin');
     httpsUrl(callbackUrl);
     this.cfg = Object.freeze({...config,apiOrigin:new URL(apiOrigin).origin,checkoutOrigin:new URL(checkoutOrigin).origin});
   }
   static fromEnv(): PaystackAdapter {
     return new PaystackAdapter({secretKey:str(process.env.PAYSTACK_SECRET_KEY),environment:str(process.env.BILLING_ENVIRONMENT) as BillingEnvironment,
-      apiOrigin:str(process.env.PAYSTACK_API_ORIGIN),checkoutOrigin:str(process.env.PAYSTACK_CHECKOUT_ORIGIN),callbackUrl:str(process.env.PAYSTACK_CALLBACK_URL)});
+      apiOrigin:str(process.env.PAYSTACK_API_ORIGIN),checkoutOrigin:str(process.env.PAYSTACK_CHECKOUT_ORIGIN),callbackUrl:str(process.env.PAYSTACK_CALLBACK_URL),
+      webhookSecret:process.env.PAYSTACK_WEBHOOK_SECRET||undefined});
   }
   private mode(value: unknown) {
     if (value !== (this.cfg.environment === 'LIVE' ? 'live' : 'test')) throw new ProviderError('Provider environment mismatch');
@@ -142,9 +145,27 @@ export class PaystackAdapter implements PaymentProvider {
     return this.transaction(await this.request('/transaction/verify/' + encodeURIComponent(reference(ref))),ref);
   }
   handleWebhook(raw: Buffer, signature: string): ProviderWebhook {
-    if (!Buffer.isBuffer(raw) || raw.length > 524288 || typeof signature !== 'string' || !/^[a-f\d]{128}$/i.test(signature)) throw new ProviderError('Invalid webhook signature');
-    const mac = createHmac('sha512',this.cfg.secretKey).update(raw).digest();
-    if (!timingSafeEqual(mac,Buffer.from(signature,'hex'))) throw new ProviderError('Invalid webhook signature');
+    if (!Buffer.isBuffer(raw) || raw.length > 524288 || typeof signature !== 'string' || signature.length > 4096) throw new ProviderError('Invalid webhook signature');
+    if (this.cfg.webhookSecret) {
+      const fields = signature.split(',').map(part => {
+        const at = part.indexOf('=');
+        return at < 0 ? ['', ''] : [part.slice(0,at).trim(),part.slice(at+1).trim()];
+      });
+      const timestamps = fields.filter(([key])=>key==='t');
+      if (timestamps.length!==1 || !/^\d{10}$/.test(timestamps[0][1]) || Math.abs(Math.floor(Date.now()/1000)-Number(timestamps[0][1]))>300) throw new ProviderError('Invalid webhook signature');
+      const mac = createHmac('sha512',this.cfg.webhookSecret).update(timestamps[0][1]+'.').update(raw).digest();
+      const matches = fields.some(([key,value])=>{
+        if (key!=='v1') return false;
+        const entry=/^whk_[A-Za-z0-9_-]{1,80}:([a-f0-9]{128})$/.exec(value);
+        return Boolean(entry&&timingSafeEqual(mac,Buffer.from(entry[1],'hex')));
+      });
+      if (!matches) throw new ProviderError('Invalid webhook signature');
+    } else {
+      // Legacy accounts use x-paystack-signature until a dashboard signing secret is configured.
+      if (!/^[a-f\d]{128}$/i.test(signature)) throw new ProviderError('Invalid webhook signature');
+      const mac = createHmac('sha512',this.cfg.secretKey).update(raw).digest();
+      if (!timingSafeEqual(mac,Buffer.from(signature,'hex'))) throw new ProviderError('Invalid webhook signature');
+    }
     let event: Fields;
     try { event = fields(JSON.parse(raw.toString('utf8'))); } catch { throw new ProviderError('Malformed webhook'); }
     const eventType = str(event.event);

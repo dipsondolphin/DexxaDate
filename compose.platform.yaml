@@ -73,7 +73,7 @@ services:
     networks:
       private: {aliases: [platform-api]}
       egress:
-      core-services:
+      core-services: {aliases: [platform-core-api]}
     mem_limit: 512m
     pids_limit: 128
     read_only: true

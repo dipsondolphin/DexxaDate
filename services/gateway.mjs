@@ -2,10 +2,11 @@ import {deviceCookieResponse,forwardDeviceCookie} from './device-cookie.mjs';
 import {platformGateway,platformMemberAccess,platformVisible} from './platform-gateway.mjs';
 import {countryHintPath,networkContext} from './network-context.mjs';
 import {discoveryFilters} from './saved-searches.mjs';
+import {pathToFileURL} from 'node:url';
 import{serve,json,binary,actor,sign,streamResult}from'./runtime.mjs';import{Readable}from'node:stream';import{DomainError}from'./domain.mjs';
 const origins={hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107',global:process.env.GLOBAL_URL||'http://127.0.0.1:4106',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',auth:process.env.AUTH_URL||'http://127.0.0.1:4101',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103'};
 const network=networkContext({sign});
-serve(Number(process.env.PORT||4100),async(req,url)=>{
+export async function gatewayHandler(req,url){
  if(url.pathname.startsWith('/api/platform/'))return platformGateway(req,url);
  const route=url.pathname.match(/^\/api\/(auth|relationships|profiles|referrals|membership|global|hospitality)(\/.*)?$/);
  if(!route)throw new DomainError(404,'Not found');
@@ -72,4 +73,5 @@ serve(Number(process.env.PORT||4100),async(req,url)=>{
   if(deviceHeaders['Set-Cookie'])return streamResult(Readable.from([JSON.stringify(value)]),deviceHeaders,response.status);
   return value;
  }catch(e){if(e.status)throw e;throw new DomainError(503,`${route[1]} is temporarily unavailable. Other services remain accessible.`);}
-},{requestTimeout:120000,accountProxy:true});
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)serve(Number(process.env.PORT||4100),gatewayHandler,{requestTimeout:120000,accountProxy:true});

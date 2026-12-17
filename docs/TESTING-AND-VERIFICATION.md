@@ -4,7 +4,7 @@ Start with [CLAUDE.md](../CLAUDE.md) and the [handoff](PROJECT-HANDOFF.md). Comm
 
 ## Fresh clone and core application
 
-Use Node 24 and npm, Git, and working FFmpeg/FFprobe on PATH. Windows PowerShell can use `npm.cmd`. Clone the private repository with an account that has access:
+Use Node 24 and npm, Git, and working FFmpeg/FFprobe on PATH. Windows PowerShell can use `npm.cmd`. The repository is now public:
 
 ```sh
 git clone https://github.com/dipsondolphin/DexxaDate.git
@@ -50,7 +50,9 @@ npm run build
 node scripts/test-all.mjs
 ```
 
-This runs actual PostgreSQL/Redis transactions and fixture provider HTTP responses. A passing adapter test is not a live provider decision, payment settlement or delivered callback.
+This runs actual PostgreSQL/Redis transactions and fixture provider HTTP responses. The runner first checks both Redis connections and stops before migrations if either is unavailable. Use a dedicated test instance; an operational member Redis must never be substituted. A passing adapter test is not a live provider decision, payment settlement or delivered callback.
+
+The [17 December core integration update](CORE-INTEGRATION-2026-12-17.md) records 176 core tests, 125 backend tests in 18 suites, five backup checks and the core production build passing locally. New HTTP regressions exercise the actual core gateway/session middleware and Nest Paystack receiver with fictional upstreams. They are distinct from an authenticated full-stack LAN exercise. Earlier LAN, provider and dependency-audit claims retain their original dates.
 
 ## Next.js portal
 
@@ -141,4 +143,4 @@ gh workflow run verify.yml --ref main
 
 Workflow availability/syntax is distinct from a successful GitHub-hosted run; inspect the actual run before claiming green CI. Native jobs check source only, preserving the user's Android-last release priority. Action usage follows [checkout](https://github.com/actions/checkout) and [setup-node](https://github.com/actions/setup-node).
 
-On 17 December, dispatch [50022647559](https://github.com/dipsondolphin/DexxaDate/actions/runs/50022647559) was accepted, but GitHub prevented every job from starting because of account billing/spending-limit settings. No CI test steps ran. An account owner must resolve that GitHub setting before rerunning; this is separate from source/local test results.
+The earlier 17 December dispatch [50022647559](https://github.com/dipsondolphin/DexxaDate/actions/runs/50022647559), while the repository was private, was accepted but GitHub prevented every job from starting because of account billing/spending-limit settings. No CI test steps ran in that attempt. The repository is now public; subsequent run results must be checked independently. See [dated publication evidence](evidence/2026-12-17/README.md).
