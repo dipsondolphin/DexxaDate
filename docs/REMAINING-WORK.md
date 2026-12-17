@@ -4,6 +4,8 @@ All 27 original areas remain tracked below. Implemented source, activated provid
 
 The optional core/platform bridge now has explicit private Docker wiring, current/legacy Paystack callback support and actual HTTP regression coverage. The [17 December update](CORE-INTEGRATION-2026-12-17.md) passed local core/backend/build checks. Broader member/staff integration, privacy participation and single-authority financial/verification cutover remain open; no deployed provider or launch scenario was closed by these fixture tests.
 
+Baseline [public GitHub CI passed all four jobs](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) at code commit `879c397`. Preserve that tested baseline while completing the remaining cutover, provider, device and deployment release gates.
+
 ## Completed deployment checkpoint
 
 Release `ffdf8e1e22cb` runs at `https://192.168.100.68:8444/`. All 11 LAN HTTPS checks passed. The encrypted PostgreSQL backup restored in isolation with matching row counts and SHA-256 fingerprints for 52 tables. SSH independently verified the completion receipt and certificate-verified health endpoint. The original member site remains available on 8443. New paid/identity integrations remain disabled. See [Phase 11](../platform/PHASE-11.md).

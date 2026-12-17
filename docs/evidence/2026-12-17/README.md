@@ -4,6 +4,8 @@ The initial checks below were run while preparing the complete GitHub handoff. T
 
 ## Core integration batch
 
+[Public GitHub verification passed all four jobs](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) at code commit `879c397`: core, Docker backend, portal and native source. All 176 Linux core tests, seven-store fictional recovery, handoff verification and source packaging passed. The corrected runner also passed 176 tests again on Windows. See [the CI receipt](github-core-integration.json). The first public attempt exposed 52 core startup failures caused by an absent demo-build directory; the corrected member-build runner passed the complete rerun. The earlier private-repository execution blocker is superseded by this successful public run.
+
 All **176 core tests**, **125 backend tests across 18 suites**, **five backup checks**, the member production build and Compose source checks passed. The backend used temporary PostgreSQL and a dedicated loopback Redis with fixture provider responses. The first backend attempt failed because that test Redis was stopped; the full rerun passed after restoring the disposable dependency. A missing-Redis preflight now fails before migrations without exposing private connection URLs. See [the machine-readable receipt](core-integration.json) and [changes, configuration and remaining core work](../../CORE-INTEGRATION-2026-12-17.md).
 
 The fresh batch did not rerun LAN/public HTTPS, vendor calls, physical devices or dependency audits. It did not activate provider/trust flags or switch member financial/verification authorities. The original launch scenarios retain their IDs and status.

@@ -14,6 +14,8 @@ This public repository preserves the full source and the user's requirements, co
 
 Source includes the existing React/member services, NestJS/Prisma/PostgreSQL/Redis platform, Next.js portal, React Native/Expo/native configuration, schemas, tests and deployment/recovery tooling. Credentials, member databases and generated caches/binaries are intentionally private. Android production packaging remains last after major backend/web work.
 
+[GitHub verification passed all four jobs](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) at code commit `879c397`, including 176 core tests, the Docker backend, portal and native source. See [the dated receipt](docs/evidence/2026-12-17/github-core-integration.json) for scope and earlier failed attempts.
+
 ## Earlier module notes (historical context)
 
 A premium, women-led relationship platform foundation based on the DexxaDate brief. AI is inactive. This is an interactive web app and backend pilot, not a production-complete global platform.

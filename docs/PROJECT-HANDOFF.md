@@ -54,6 +54,8 @@ The [17 December publication checks](evidence/2026-12-17/README.md) separately r
 
 The [17 December core integration update](CORE-INTEGRATION-2026-12-17.md) fixes the optional core-to-platform Docker wiring, current/legacy Paystack signature handling and controlled safety-outage responses. Fresh local validation passed **176 core tests**, **125 backend tests across 18 suites**, **five backup checks** and the member production build, with migrations/seeding repeated. Actual gateway/session and Nest HTTP tests use fictional upstream/provider fixtures; they do not establish deployed cutover or live payment acceptance. New-store privacy participation and legacy-state reconciliation remain the next core work.
 
+Public GitHub [verification passed all four jobs](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) at code commit `879c397`, including the disposable Docker backend and all 176 Linux core tests, seven-store recovery and packaging. The corrected member-build runner also passed 176 tests again on Windows. The earlier execution blocker and test/demo build-path mismatch are resolved for this run. [The receipt](evidence/2026-12-17/github-core-integration.json) preserves the tested revision and unsuccessful first public attempt.
+
 ## Remaining work and sequence
 
 1. Continue authenticated member/staff integration and reconcile old/new account, membership, credit, badge and role state before switching authorities.

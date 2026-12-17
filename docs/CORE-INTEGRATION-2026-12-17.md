@@ -44,6 +44,12 @@ Windows/Node 24 source checks on 17 December, using disposable PostgreSQL and lo
 
 The initial backend run found the local disposable Redis service stopped. That run was unsuccessful; its stalled Jest child was stopped, the isolated test dependency restored, and the complete suite rerun successfully. No member database or production service was used. Docker startup, LAN acceptance, real provider calls, device tests and fresh dependency audits were not performed in this local batch. See the [sanitized machine-readable receipt](evidence/2026-12-17/core-integration.json).
 
+## Public GitHub verification
+
+[All four jobs passed](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) on the public repository at code commit `879c397`: core, disposable Docker backend, Next.js portal and native source. The clean Linux core run passed all 176 tests, seven-store fictional restore, handoff verification and manifest-verified additive source packaging. Backend Compose startup/tests/cleanup/configuration, portal build/request-body/smoke and native TypeScript/policy checks passed. The corrected runner also passed all 176 tests again on Windows. This clears the earlier GitHub execution blocker and build-directory mismatch; the unsuccessful attempts remain recorded.
+
+The [CI receipt](evidence/2026-12-17/github-core-integration.json) identifies the tested commit and jobs. Documentation-only follow-up commits record that result without claiming another full workflow run. CI used fictional data and fixture providers; it did not deploy code, activate providers, test physical phones or close public-launch acceptance.
+
 ## Next core work
 
 1. Add new PostgreSQL records and enabled vendor data to account export/erasure and deletion-aware recovery.
