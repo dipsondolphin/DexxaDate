@@ -1,0 +1,69 @@
+# Public HTTPS and payment activation
+
+The public member site and billing portal use separate hostnames and one Caddy edge. The core account service remains the session authority. PostgreSQL, Redis, the platform API and the standalone portal listen on private application networks.
+
+## Inputs
+
+- Public Linux deployment host and SSH access, two public DNS names per deployed environment, and incoming TCP 80 and 443 at the edge. Use separate Compose projects, volumes, external network names and credentials for sandbox and production.
+- Existing private core and platform configuration, or approval to start a fresh production estate. A migration uses the original account IDs and signing/encryption keys with the verified frozen snapshots. See [financial cutover](FINANCIAL-CUTOVER.md).
+- Approved USD prices, subscription SKU-to-tier mapping, and country, method and priority for each approved merchant route. The platform's base seed contains NGN payment routes. Create the approved USD prices and routes and review their catalogue before activating checkout.
+- Verified Resend sender and sending key, a live identity account for enabled countries, and environment-specific payment and webhook keys. Keep the existing key file private and preserve its permissions.
+
+The operator can create a separate private intake file from this checkout. Open it on the deployment host and fill the fields for the selected providers.
+
+```sh
+umask 077
+install -d -m 700 "$HOME/.config/dexxadate"
+provider_file="$HOME/.config/dexxadate/live-providers.env"
+if [ ! -e "$provider_file" ]; then
+    install -m 600 ops/live-providers.env.example "$provider_file"
+fi
+chmod 600 "$provider_file"
+nano "$provider_file"
+```
+
+Keep sandbox values in a different file. In the final environment files set the approved return URLs to the billing portal and the account/identity public URLs to the member app. Use the pinned Stripe API version for standard Checkout. Set provider switches deliberately and keep `CUTOVER_REQUIRE_ACTIVE=true` in the platform configuration. The core stays in `frozen` mode during reconciliation, then switches to `platform` with `CORE_BILLING_PORTAL_URL` set to the approved billing origin.
+
+## Routing
+
+Use the member origin when registering these provider endpoints. The portal origin serves interactive checkout and its return page.
+
+| Dashboard | Path | Signing setting |
+| --- | --- | --- |
+| Stripe Checkout | `/api/platform/billing/webhooks/stripe` | `STRIPE_WEBHOOK_SECRET` |
+| Paystack | `/api/platform/billing/webhooks/paystack` | `PAYSTACK_WEBHOOK_SECRET` for timestamped signatures |
+| Flutterwave v3 | `/api/platform/billing/webhooks/flutterwave` | `FLUTTERWAVE_WEBHOOK_HASH` for the dashboard secret hash |
+| Stripe Identity | `/api/auth/identity/webhook` | `STRIPE_IDENTITY_WEBHOOK_SECRET` |
+
+Keep any existing legacy callback destinations registered during reconciliation. Enable the core gateway's platform bridge with `PLATFORM_ENABLED=true`, `PLATFORM_API_URL=http://platform-core-api:4202` and `PLATFORM_HTTP_SERVICE_HOSTS=platform-core-api`. When the platform is ready to participate in privacy jobs, use `PLATFORM_PRIVACY_ENABLED=true`.
+
+## Compose topology
+
+Build and validate this topology first in the isolated public sandbox. Use one named internal ingress network dedicated to that environment. The variables below refer to the operator's reviewed configuration and project names.
+
+```bash
+# Define CORE_PROJECT, PLATFORM_PROJECT, CORE_ENV and PLATFORM_COMPOSE_ENV first.
+# Set this same network name in both private Compose environment files.
+docker network create --internal "$DEXXA_PORTAL_NETWORK"
+
+core=(docker compose --project-name "$CORE_PROJECT" --profile mail --env-file "$CORE_ENV" -f compose.yaml -f compose.core.yaml -f compose.core.public.yaml)
+platform=(docker compose --project-name "$PLATFORM_PROJECT" --env-file "$PLATFORM_COMPOSE_ENV" -f compose.platform.yaml -f compose.platform.public.yaml)
+"${core[@]}" config --quiet
+"${platform[@]}" config --quiet
+"${core[@]}" run --rm --no-deps -T https-edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+The core environment file sets `SOLACE_HOST` and `DEXXA_BILLING_HOST` to bare hostnames. The platform Compose environment sets `CORE_SERVICES_NETWORK` to the actual core services network, and `PLATFORM_LAN_HOST=127.0.0.1` supplies the inactive LAN service's base interpolation value. The portal environment uses the public billing `APP_PUBLIC_ORIGIN`, `APP_CLIENT_IP_HEADER=x-real-ip` and its existing private API origins. Choose a private platform subnet that is free on the target. The public overlay keeps the LAN edge out of the default profile.
+
+Once the target configuration is approved, start the core and platform together. Initialize and verify the PostgreSQL schema, then rehearse or apply the coordinated migration with the verified inputs. Public DNS and trusted TLS issuance must succeed on the chosen host before vendor deliveries are accepted. Take and rehearse the deployment's encrypted backup before moving real member data.
+
+## Acceptance
+
+Run the public boundary check from outside the private LAN with the system public trust store. It checks both hosts, the member catalogue's billing link, closed legacy checkout, anonymous access controls and rejection of unsigned callbacks.
+
+```sh
+node scripts/check-core-release.mjs "$APP_ORIGIN" --stage sandbox --billing-portal "$BILLING_ORIGIN"
+node scripts/check-core-release.mjs "$APP_ORIGIN" --stage production --billing-portal "$BILLING_ORIGIN"
+```
+
+Use the corresponding environment's origins for each invocation. The [combined acceptance session](FINAL-ACCEPTANCE.md) covers actual signed sandbox deliveries, idempotency, paid entitlement, recovery and operator email, identity verification, deletion and deletion-aware restore, and the two-phone member journey. Confirm the displayed amount with the payer before they complete the authorized live checkout.

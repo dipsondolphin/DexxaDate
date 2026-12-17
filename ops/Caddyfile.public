@@ -1,0 +1,17 @@
+{
+	admin off
+}
+
+{$SOLACE_HOST} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080 {
+		header_up X-Solace-Client-IP {http.request.remote.host}
+	}
+}
+
+{$DEXXA_BILLING_HOST} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy dexxadate-billing-portal:4203 {
+		header_up X-Real-IP {http.request.remote.host}
+	}
+}

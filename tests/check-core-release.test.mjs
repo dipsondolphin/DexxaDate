@@ -37,7 +37,7 @@ test('release checks distinguish an unreachable app from one returning service e
   assert.equal(unavailable.receivedAppResponse,true);
 });
 
-function fixture({build='core',billingMode='test',unsignedCheckout=401,lan=false}={}) {
+function fixture({build='core',billingMode='test',unsignedCheckout=401,lan=false,billingPortal}={}) {
   const requested=[];
   const html=`<meta name="solace-release" content="${build}"><script src="/assets/index-aa.js"></script>`;
   const webHeaders={
@@ -51,13 +51,22 @@ function fixture({build='core',billingMode='test',unsignedCheckout=401,lan=false
   const fetcher=async (target,options)=>{
     requested.push({target,options});
     const url=new URL(target);
-    if (url.protocol==='http:') return new Response(null,{status:308,headers:{location:origin+'/'}});
+    if (url.protocol==='http:') return new Response(null,{status:308,headers:{location:'https://'+url.host+'/'}});
+    if(url.origin===billingPortal){
+      switch(url.pathname){
+        case '/': return new Response(html,{headers:{...webHeaders,'referrer-policy':'no-referrer'}});
+        case '/health': return json({status:'ok'});
+        case '/api/billing/me': return json({message:'Please sign in to continue'},401);
+        case '/api/session/login': return json({message:'Please reopen this page and try again'},403);
+      }
+    }
     switch (url.pathname) {
       case '/': return new Response(html,{headers:webHeaders});
       case '/assets/index-aa.js': return new Response(null,{headers:{'content-type':'text/javascript'}});
       case '/api/auth/email/capabilities': return json(lan?{mode:'disabled',ready:false}:{mode:'resend',ready:true});
       case '/api/membership/catalog': return json({
         billingMode,checkoutEnabled:billingMode!=='off',checkoutCountries:['NG'],checkoutProviders:['stripe','paystack','flutterwave'],
+        billingPortalUrl:billingPortal?billingPortal+'/?view=membership':null,
         plans:[{id:'free',monthly:{USD:0}},{id:'plus',monthly:{USD:999}}],
       });
       case '/api/profiles/me':
@@ -66,11 +75,34 @@ function fixture({build='core',billingMode='test',unsignedCheckout=401,lan=false
       case '/api/auth/identity/webhook': return lan
         ? json({error:'Identity webhook is not configured'},503)
         : json({error:'Invalid webhook signature'},400);
+      case '/api/platform/billing/webhooks/stripe':
+      case '/api/platform/billing/webhooks/paystack':
+      case '/api/platform/billing/webhooks/flutterwave':
+        return json({message:'Missing signed delivery'},400);
       default: return json({error:'Invalid webhook signature'},unsignedCheckout);
     }
   };
   return {fetcher,requested};
 }
+
+test('public cutover checks both domains, the portal link and signed webhook requirements',async()=>{
+  const billingPortal='https://billing.dexxabyte.com';
+  const {fetcher,requested}=fixture({billingMode:'off',billingPortal});
+  const report=await checkCoreRelease(origin,'production',{fetcher,billingPortal});
+  assert.equal(report.ok,true);
+  assert.equal(report.results.length,16);
+  const payments=requested.filter(({target})=>target.includes('/billing/webhooks/'));
+  assert.equal(payments.length,3);
+  assert.ok(payments.every(({target,options})=>target.startsWith(origin+'/api/platform/')&&options.body==='{}'));
+
+  const rejectUnsigned=await checkCoreRelease(origin,'production',{billingPortal,fetcher:async(target,options)=>
+    target.endsWith('/webhooks/stripe')?Response.json({received:true}):fetcher(target,options)});
+  assert.deepEqual(rejectUnsigned.results.filter(row=>!row.ok).map(row=>row.name),['stripe callback rejects unsigned requests']);
+  const legacyStillEnabled=await checkCoreRelease(origin,'production',{...fixture({billingMode:'live',billingPortal}),billingPortal});
+  assert.equal(legacyStillEnabled.results.find(row=>row.name==='USD checkout').ok,false);
+  await assert.rejects(checkCoreRelease(origin,'sandbox',{fetcher,billingPortal:origin}),/separate public HTTPS hostnames/);
+  await assert.rejects(checkCoreRelease(origin,'sandbox',{fetcher,billingPortal:'https://192.168.100.68'}),/separate public HTTPS hostnames/);
+});
 
 test('staging checks are unauthenticated, do not follow redirects, and reject the demo or live checkout', async()=>{
   const {fetcher,requested}=fixture();

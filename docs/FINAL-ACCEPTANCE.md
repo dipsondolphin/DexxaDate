@@ -28,6 +28,7 @@ Set the following inputs before the session. Missing inputs are listed at the en
 - `FFMPEG_PATH` and `FFPROBE_PATH` when the media tools are outside the system path.
 - `DEXXADATE_LAN_ORIGIN` for the LAN preview and `NODE_EXTRA_CA_CERTS` for its trusted CA. Run the public certificate check independently from an external device using its standard public trust store.
 - `DEXXADATE_SANDBOX_ORIGIN` for the public sandbox and `DEXXADATE_SANDBOX_ENV` for its private provider settings file.
+- For the PostgreSQL billing cutover, set `DEXXADATE_SANDBOX_BILLING_PORTAL` to the separate HTTPS portal origin. Supply `DEXXADATE_PRODUCTION_ORIGIN` and `DEXXADATE_PRODUCTION_BILLING_PORTAL` after production is ready for its public checks. The legacy sandbox configuration check applies to legacy billing. Record signed provider delivery evidence for PostgreSQL billing in the operator session.
 - `DEXXADATE_RESTORED_DIR`, `DEXXADATE_CURRENT_AUTH` and `DEXXADATE_ERASURE_JOB` for the isolated restore, separate authoritative post-deletion snapshot and completed QA job ID.
 
 Keep secrets, authenticator codes, reset links, identity documents and payment card details out of the evidence log.

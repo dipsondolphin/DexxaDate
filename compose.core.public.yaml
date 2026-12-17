@@ -1,0 +1,12 @@
+services:
+  https-edge:
+    environment:
+      DEXXA_BILLING_HOST: ${DEXXA_BILLING_HOST:?Set the public billing portal hostname}
+    volumes:
+      - ./ops/Caddyfile.public:/etc/caddy/Caddyfile:ro
+    networks: [ingress, portal-ingress]
+
+networks:
+  portal-ingress:
+    external: true
+    name: ${DEXXA_PORTAL_NETWORK:?Set the matching private portal ingress network}

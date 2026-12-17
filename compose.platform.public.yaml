@@ -1,0 +1,13 @@
+services:
+  portal:
+    networks:
+      portal-ingress:
+        aliases: [dexxadate-billing-portal]
+  platform-edge:
+    profiles: [lan-edge]
+    ports: !reset []
+
+networks:
+  portal-ingress:
+    external: true
+    name: ${DEXXA_PORTAL_NETWORK:?Set the matching private portal ingress network}

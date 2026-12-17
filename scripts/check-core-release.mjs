@@ -1,7 +1,8 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
+import {isIP} from 'node:net';
 
-const usage = 'Usage: node scripts/check-core-release.mjs ORIGIN --stage local|lan|sandbox|production [--wait-seconds N] [--member]';
+const usage = 'Usage: node scripts/check-core-release.mjs ORIGIN --stage local|lan|sandbox|production [--wait-seconds N] [--member | --billing-portal HTTPS_ORIGIN]';
 const providers = ['stripe','paystack','flutterwave'];
 const invalidSignature = 'Invalid webhook signature';
 
@@ -42,11 +43,16 @@ async function readText(response,limit) {
   }
 }
 
-export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken}={}) {
+export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken,billingPortal}={}) {
   const url=checkOrigin(input,stage);
   if(memberToken!==undefined && (stage!=='lan'||!memberToken.trim()))throw new Error('Member checks require a LAN origin and a test session.');
   const local=stage==='local';
   const lan=stage==='lan';
+  const portal=billingPortal===undefined?null:checkOrigin(billingPortal,stage);
+  if(portal&&(local||lan||portal.origin===url.origin||[url,portal].some(({hostname})=>
+    isIP(hostname.replace(/^\[|\]$/g,''))||!hostname.includes('.')||/\.(?:local|internal|test|invalid|example|localhost)\.?$/i.test(hostname)))) {
+    throw new Error('The member app and billing portal require separate public HTTPS hostnames.');
+  }
   let receivedAppResponse=false;
   async function request(path,options={},origin=url.origin) {
     const response=await fetcher(origin+path,{
@@ -55,14 +61,20 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken}={
     if(origin===url.origin)receivedAppResponse=true;
     return response;
   }
-  async function json(path,status,verify,options) {
-    const response=await request(path,options);
+  async function json(path,status,verify,options,origin=url.origin) {
+    const response=await request(path,options,origin);
     if (response.status!==status || !response.headers.get('content-type')?.startsWith('application/json') ||
         !response.headers.get('cache-control')?.includes('no-store')) {
       await response.body?.cancel();
       return false;
     }
     return verify(JSON.parse(await readText(response,64*1024)));
+  }
+  async function redirectsToHttps(target) {
+    const response=await request('/',{},'http://'+target.hostname);
+    const location=response.headers.get('location');
+    await response.body?.cancel();
+    return [301,308].includes(response.status)&&location===target.href;
   }
   const checks = [
     ['member build and script',async()=>{
@@ -86,6 +98,8 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken}={
     ['USD checkout',()=>json('/api/membership/catalog',200,value=>{
       if (!Array.isArray(value.plans) || !value.plans.some(plan=>plan.id==='free') ||
           !value.plans.some(plan=>plan.monthly?.USD>0)) return false;
+      if (portal) return value.billingMode==='off'&&value.checkoutEnabled===false&&
+        value.billingPortalUrl===new URL('/?view=membership',portal).href;
       if (local||lan) return value.billingMode==='off'&&value.checkoutEnabled===false;
       return value.billingMode===(stage==='sandbox'?'test':'live')&&value.checkoutEnabled===true &&
         value.checkoutCountries?.length>0 && providers.every(provider=>value.checkoutProviders?.includes(provider));
@@ -112,22 +126,33 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken}={
       value=>value.error==='Identity webhook is not configured',unsigned)]);
   }
   if (!local&&!lan) {
-    checks.push(['HTTP to HTTPS redirect',async()=>{
-      const response=await request('/',{},'http://'+url.hostname);
-      const location=response.headers.get('location');
-      await response.body?.cancel();
-      return [301,308].includes(response.status)&&location===url.href;
-    }]);
+    checks.push(['HTTP to HTTPS redirect',()=>redirectsToHttps(url)]);
     const unsigned = {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'};
     checks.push(['identity callback rejects unsigned requests',()=>json(
       '/api/auth/identity/webhook',400,value=>value.error===invalidSignature,unsigned,
     )]);
     for (const provider of providers) {
-      checks.push([provider+' callback rejects unsigned requests',()=>json(
-        '/api/membership/billing/webhooks/'+provider,401,value=>value.error===invalidSignature,unsigned,
-      )]);
+      checks.push([provider+' callback rejects unsigned requests',()=>portal
+        ? json('/api/platform/billing/webhooks/'+provider,400,value=>value.message==='Missing signed delivery',unsigned)
+        : json('/api/membership/billing/webhooks/'+provider,401,value=>value.error===invalidSignature,unsigned)]);
     }
   }
+  if(portal) checks.push(
+    ['billing portal HTTP to HTTPS redirect',()=>redirectsToHttps(portal)],
+    ['billing portal HTTPS and privacy headers',async()=>{
+      const page=await request('/',{},portal.origin);
+      const healthy=page.ok&&page.headers.get('x-frame-options')==='DENY'&&
+        page.headers.get('x-content-type-options')==='nosniff'&&page.headers.get('referrer-policy')==='no-referrer'&&
+        /(?:^|;\s*)max-age=[1-9]\d*/i.test(page.headers.get('strict-transport-security')??'');
+      await page.body?.cancel();
+      return healthy;
+    }],
+    ['billing portal health',()=>json('/health',200,value=>value.status==='ok',{},portal.origin)],
+    ['billing portal requires sign-in',()=>json('/api/billing/me',401,value=>typeof value.message==='string',{},portal.origin)],
+    ['billing portal blocks cross-origin login',()=>json('/api/session/login',403,value=>typeof value.message==='string',{
+      method:'POST',headers:{'Content-Type':'application/json','Origin':'https://untrusted.example'},body:'{}',
+    },portal.origin)],
+  );
   const results=await Promise.all(checks.map(async([name,check])=>{
     try { return {name,ok:Boolean(await check())}; } catch { return {name,ok:false}; }
   }));
@@ -138,18 +163,25 @@ async function main(args) {
   if (args.length===1&&args[0]==='--help') {console.log(usage);return 0;}
   const member=args.at(-1)==='--member';
   if(member)args=args.slice(0,-1);
+  const billingPortal=args.at(-2)==='--billing-portal'?args.at(-1):undefined;
+  if(billingPortal!==undefined)args=args.slice(0,-2);
   const [input,stageFlag,stage,waitFlag,wait]=args;
   if (stageFlag!=='--stage'||(args.length!==3&&(args.length!==5||waitFlag!=='--wait-seconds'||!/^[1-9]\d?$/.test(wait)))) {
     console.error(usage);
     return 2;
   }
-  try {checkOrigin(input,stage);} catch {console.error(usage);return 2;}
+  try {
+    checkOrigin(input,stage);
+    if(billingPortal!==undefined)checkOrigin(billingPortal,stage);
+  } catch {console.error(usage);return 2;}
+  if(billingPortal!==undefined&&(member||!['sandbox','production'].includes(stage))){console.error(usage);return 2;}
   const memberToken=member?process.env.DEXXADATE_QA_TOKEN:undefined;
   if(member&&(stage!=='lan'||!memberToken?.trim())){console.error('Use --member with --stage lan and a QA session in DEXXADATE_QA_TOKEN.');return 2;}
   const deadline=Date.now()+Number(wait??0)*1000;
   let report;
   do {
-    report=await checkCoreRelease(input,stage,{memberToken});
+    try {report=await checkCoreRelease(input,stage,{memberToken,billingPortal});}
+    catch {console.error(usage);return 2;}
     if (report.ok||Date.now()>=deadline) break;
     await delay(Math.min(5000,Math.max(0,deadline-Date.now())));
   } while (true);
