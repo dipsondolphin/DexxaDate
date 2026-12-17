@@ -9,6 +9,14 @@ The public member site and billing portal use separate hostnames and one Caddy e
 - Approved USD prices, subscription SKU-to-tier mapping, and country, method and priority for each approved merchant route. The platform's base seed contains NGN payment routes. Create the approved USD prices and routes and review their catalogue before activating checkout.
 - Verified Resend sender and sending key, a live identity account for enabled countries, and environment-specific payment and webhook keys. Keep the existing key file private and preserve its permissions.
 
+## Fresh Ubuntu host
+
+Use `ops/bootstrap-public-ubuntu.sh` from the VM console with the deployment SSH public key and the full release commit. It installs the Ubuntu and Docker dependencies, authorizes that key for `dipsondolphin`, verifies the pinned source checkout, and creates private core and provider files under `~dipsondolphin/.config/dexxadate/sandbox` and `~dipsondolphin/.config/dexxadate/production`. The console prints the SSH host fingerprint for independent verification. The script preserves existing configuration files when retried.
+
+The sandbox and production use separate credentials and databases. On a single public VM, finish the sandbox rehearsal before moving ports 80 and 443 to the production edge. Keep the sandbox data and test receipts available for review.
+
+## Private provider settings
+
 The operator can create a separate private intake file from this checkout. Open it on the deployment host and fill the fields for the selected providers.
 
 ```sh
@@ -23,6 +31,8 @@ nano "$provider_file"
 ```
 
 Keep sandbox values in a different file. In the final environment files set the approved return URLs to the billing portal and the account/identity public URLs to the member app. Use the pinned Stripe API version for standard Checkout. Set provider switches deliberately and keep `CUTOVER_REQUIRE_ACTIVE=true` in the platform configuration. The core stays in `frozen` mode during reconciliation, then switches to `platform` with `CORE_BILLING_PORTAL_URL` set to the approved billing origin.
+
+For Flutterwave V3, choose the dashboard's **Secret hash** value yourself. The fresh Ubuntu bootstrap uses `openssl rand -hex 32` to generate separate test and live values in the corresponding `providers.env` files. Copy the test value into **Test webhooks** and the production value into **Live webhooks**. The `FLUTTERWAVE_SECRET_KEY` field uses the selected environment's V3 API secret key. [Flutterwave webhook documentation](https://developer.flutterwave.com/docs/webhooks)
 
 ## Routing
 
