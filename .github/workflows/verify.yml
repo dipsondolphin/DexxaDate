@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run build:core
       - name: Isolated core regression
-        run: node --test --test-concurrency=1 tests/*.test.mjs
+        run: npm run test:core
         env:
           FFMPEG_PATH: /usr/bin/ffmpeg
           FFPROBE_PATH: /usr/bin/ffprobe

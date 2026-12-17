@@ -12,12 +12,12 @@ cd DexxaDate
 git checkout main
 npm ci
 npm run build:core
-node --test --test-concurrency=1 tests/*.test.mjs
+npm run test:core
 node scripts/restore-drill.mjs --fixture
 node scripts/verify-handoff.mjs
 ```
 
-Set `FFMPEG_PATH` and `FFPROBE_PATH` explicitly if the encoders are not on PATH. The serialized test command matches the recorded acceptance harness and avoids competing media/service test peaks. Tests create their own temporary stores and fictional records. Do not substitute member databases or merchant live credentials.
+Set `FFMPEG_PATH` and `FFPROBE_PATH` explicitly if the encoders are not on PATH. The serialized test runner sets `WEB_STATIC_ROOT` to the actual `dist-core/` member build for child services and refuses to start without that build. It works from a fresh checkout without a leftover `dist/` demo. Tests create their own temporary stores and fictional records. Do not substitute member databases or merchant live credentials.
 
 `npm run build` builds the sample/demo experience. `npm run build:core` builds the actual member app into `dist-core/`. The existing local-stack launcher expects `dist/`; to inspect local source, follow [README](../README.md) or the installer/build-mode instructions rather than assuming the two build outputs are interchangeable.
 
