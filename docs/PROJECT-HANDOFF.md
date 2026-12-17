@@ -1,6 +1,6 @@
 # DexxaDate / Solace project handoff
 
-Handoff assembled 17 December 2026. Latest recorded automated and LAN acceptance: 6 December 2026. The full requested enterprise platform is still in progress. The repository contains working source, tests, schemas, deployment tooling, accepted requirements and a release backlog; it is not a certification of public launch readiness.
+Handoff updated 17 December 2026, including fresh local core/backend regression. Latest recorded LAN acceptance: 6 December 2026. The full requested enterprise platform is still in progress. The now-public repository contains working source, tests, schemas, deployment tooling, accepted requirements and a release backlog; it is not a certification of public launch readiness.
 
 ## Requirements and intent
 
@@ -50,19 +50,18 @@ On 6 December: 169 core tests (zero failures/skips), 120 backend tests across 17
 
 The combined core runner exited **2** for missing acceptance inputs, with no failed code checks. Public staging, provider configuration and restored QA erasure evidence remained unavailable. Exact dated results are in [the readiness report](CLOUD-READINESS-2026-12-06.md). The 17 December handoff does not refresh those audit or production-readiness claims.
 
-The [17 December publication checks](evidence/2026-12-17/README.md) separately record fresh native dependency/type/policy checks, source hygiene, portable checker/packaging, documentation/evidence consistency and workflow validation. The manual GitHub workflow was dispatched, but GitHub prevented all jobs from starting due to account billing/spending-limit settings; the account owner must resolve that setting before rerunning. No GitHub-hosted green run is claimed here.
+The [17 December publication checks](evidence/2026-12-17/README.md) separately record fresh native dependency/type/policy checks, source hygiene, portable checker/packaging, documentation/evidence consistency and workflow validation. The earlier manual GitHub workflow was prevented from starting due to account billing/spending-limit settings while the repository was private; no test steps ran in that attempt. Check subsequent run evidence independently now that the source is public.
 
-## 17 December 2026 continuation
+The [17 December core integration update](CORE-INTEGRATION-2026-12-17.md) fixes the optional core-to-platform Docker wiring, current/legacy Paystack signature handling and controlled safety-outage responses. Fresh local validation passed **176 core tests**, **125 backend tests across 18 suites**, **five backup checks** and the member production build, with migrations/seeding repeated. Actual gateway/session and Nest HTTP tests use fictional upstream/provider fixtures; they do not establish deployed cutover or live payment acceptance. New-store privacy participation and legacy-state reconciliation remain the next core work.
 
-- **Baseline reproduced.** Core build, platform 120/120 plus 5 backup checks, portal build/body/smoke, native 3/3, fixture restore and handoff checks passed. The core suite first showed 21 startup failures: the integration harness needs the sample `npm run build` output in `dist/`, which the testing guide and the manual workflow omitted. With it, 169/169 passed under Node 24. Guide and workflow corrected.
-- **Platform privacy participant.** `platform/src/privacy.ts` plus migration `202612170001_privacy_participation` make the new PostgreSQL store a lease-checked participant in immediate export, background export (sealed pages) and erasure (readiness blocks, vendor purge first, removal, pseudonymized financial/audit retention, PostgreSQL fence). The account services include it only when `PLATFORM_PRIVACY_URL` is set, so existing deployments are unchanged until configured.
-- **Cutover reconciliation.** `scripts/reconcile-platform.mjs` is a read-only report comparing legacy memberships, live identity attestations, referral credits and staff roles with platform entitlements, badges, credits and roles. It never copies or changes state.
-- Exact commands and results: [continuation evidence](evidence/2026-12-17/README.md).
+Public GitHub [verification passed all four jobs](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) at code commit `879c397`, including the disposable Docker backend and all 176 Linux core tests, seven-store recovery and packaging. The corrected member-build runner also passed 176 tests again on Windows. The earlier execution blocker and test/demo build-path mismatch are resolved for this run. [The receipt](evidence/2026-12-17/github-core-integration.json) preserves the tested revision and unsuccessful first public attempt.
 
 ## Remaining work and sequence
 
-1. Continue authenticated member/staff integration. Run `scripts/reconcile-platform.mjs` (read-only, 17 Dec) against the real stores, obtain approved role/credit/badge mapping decisions for what it reports, then migrate to one authority before switching members.
-2. Configure `PLATFORM_PRIVACY_URL` (auth) and `PRIVACY_AUTH_URL` (platform) wherever the platform holds member data; the participant exists and is cross-stack tested (17 Dec). Still add enabled vendors' own deletion, PostgreSQL deletion-aware restore and close the authorized staged QA deletion.
+The subsequent [PostgreSQL privacy and staged import update](PLATFORM-PRIVACY-AND-MIGRATION.md) adds the seventh export/erasure participant, persisted requirement, encrypted snapshots, deletion fences, recovery overlay and atomic read-only-source membership/referral staging. Those implementation gaps are now covered. Real deployment/vendor cleanup and live authority cutover remain open; the sequence below describes those remaining activation/acceptance steps, not an absence of the new source.
+
+1. Continue authenticated member/staff integration and reconcile old/new account, membership, credit, badge and role state before switching authorities.
+2. Add new PostgreSQL and every enabled vendor to privacy export/erasure. Prove deletion propagation and recovery overlays; close authorized staged QA deletion.
 3. Obtain cloud IP/SSH identity and public hostname; configure trusted HTTPS, private networks, persistence, least privilege, secrets, off-host backup/key recovery and monitoring. No cloud target was supplied in this chat.
 4. Configure only approved provider/country/currency/price routes. Exact missing settings and merchant/account prerequisites are in [the cloud report](CLOUD-READINESS-2026-12-06.md). Keep unused providers disabled.
 5. Complete real sandbox payment/identity callbacks, subscription/refund/dispute/replay behavior, delivered email/reset/operator alerts, physical-phone and authenticated load acceptance, then an explicitly authorized live paid-access check.

@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-17",
+  "testedCommit": "c08ba9f3f7b87f2adc4171d9187f6cc119d76f63",
+  "runUrl": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50040555154",
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "core",
+      "conclusion": "success",
+      "jobId": 154261315353,
+      "url": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50040555154/job/154261315353"
+    },
+    {
+      "name": "platform",
+      "conclusion": "success",
+      "jobId": 154261315860,
+      "url": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50040555154/job/154261315860"
+    },
+    {
+      "name": "portal",
+      "conclusion": "success",
+      "jobId": 154261316005,
+      "url": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50040555154/job/154261316005"
+    },
+    {
+      "name": "native-source",
+      "conclusion": "success",
+      "jobId": 154261316044,
+      "url": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50040555154/job/154261316044"
+    }
+  ],
+  "coreTests": 178,
+  "backendTestsAtHostedRun": 136,
+  "followupLocalBackendTests": 137,
+  "followup": "One additional financial-retention regression and documentation; runtime implementation unchanged from tested commit",
+  "scope": "Hosted source/build and disposable fixtures; no deployment, real member migration or authority switch",
+  "publicLaunchReady": false
+}

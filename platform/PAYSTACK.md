@@ -39,14 +39,16 @@ Member endpoints require the existing member Bearer session, checked against the
 | GET /billing/orders/:id | Returns the owning member's order and available hosted checkout link |
 | POST /billing/orders/:id/verify | Fetches provider evidence and applies matching payment once |
 | POST /billing/subscriptions/:id/cancel | Stops the owning member's renewal |
-| POST /billing/webhooks/paystack | Original signed JSON body with x-paystack-signature |
+| POST /billing/webhooks/paystack | Original signed JSON body with Paystack-Signature, or x-paystack-signature for legacy accounts |
 | POST /admin/billing/orders/:id/refunds | amountMinor string and requestKey UUID |
 | POST /admin/billing/subscriptions/:id/cancel | Finance cancellation |
 | POST /admin/billing/webhooks/:id/replay | requestKey UUID and reason |
 
 ## Dashboard and operations
 
-Set the Paystack webhook URL to your publicly accessible HTTPS origin plus /billing/webhooks/paystack. Route that path to this service without changing the body. Use the account's matching secret key for signature verification. Set PAYSTACK_CALLBACK_URL to the member checkout-return page. A browser return alone grants no access. Test a completed checkout, refund, subscription cancellation and signed callback retries before enabling real purchases.
+Set the Paystack webhook URL to your publicly accessible HTTPS origin plus /billing/webhooks/paystack (or /api/platform/billing/webhooks/paystack through the enabled core gateway). Route that path without changing the body. Set PAYSTACK_CALLBACK_URL to the member checkout-return page. A browser return alone grants no access. Test a completed checkout, refund, subscription cancellation and signed callback retries before enabling real purchases.
+
+For the current timestamped scheme, configure the dashboard signing secret in private PAYSTACK_WEBHOOK_SECRET. The adapter verifies Paystack-Signature using HMAC-SHA512 over the timestamp, a period and the exact raw body; requires one timestamp within five minutes; and supports multiple rotating v1 signatures. When that setting is present, legacy signatures are rejected. Accounts still using the older x-paystack-signature scheme leave this setting empty and use the matching PAYSTACK_SECRET_KEY for raw-body HMAC verification. A present invalid modern header is never ignored in favor of a legacy header. Configure the receiver and dashboard together; do not log or commit either secret. See [the 17 December implementation and evidence](../docs/CORE-INTEGRATION-2026-12-17.md).
 
 Provider credentials, callback URL, supported countries, available payment methods and currencies require merchant approval. The adapter pins requests to Paystack's documented API origin and hosted checkout origin. The Redis circuit opens after three transient errors within a minute and holds new submissions for 30 seconds. Route selection reads enabled database rows. Phase 4 adds the Flutterwave implementation.
 

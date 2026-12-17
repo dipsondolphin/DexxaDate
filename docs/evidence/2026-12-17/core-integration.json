@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-17",
+  "scope": "Local source and disposable fixture integration; not LAN, public HTTPS, live provider or physical-device acceptance",
+  "environment": {
+    "host": "Windows",
+    "node": "24.22.1",
+    "backendDatabase": "temporary embedded PostgreSQL",
+    "redis": "dedicated loopback test Redis; persistence disabled",
+    "externalProviderCalls": false,
+    "memberDataUsed": false
+  },
+  "core": {"passed": 176, "failed": 0, "skipped": 0, "durationMs": 232720.2109},
+  "platform": {"passed": 125, "failed": 0, "suites": 18, "durationSeconds": 9.87},
+  "backup": {"passed": 5, "failed": 0, "skipped": 0},
+  "memberProductionBuild": "passed",
+  "database": {"migrations": 10, "secondDeployment": "no pending migrations", "seedRuns": 2, "sqlInvariants": "passed"},
+  "redisUnavailablePreflight": {"passed": true, "seconds": 0.22, "beforeMigrations": true},
+  "redisNonresponsivePreflight": {"passed": true, "seconds": 5.13, "beforeMigrations": true, "privateUrlOmitted": true},
+  "privateConfigurationChecks": {"passed": 5, "failed": 0},
+  "composeSourceChecks": "passed; no API host port added; actual Docker startup not run",
+  "initialBackendAttempt": "unsuccessful because disposable Redis was stopped; complete rerun passed after isolated dependency restoration",
+  "providerFlagsActivated": false,
+  "launchLedgerOpenIds": [2, 3, 4, 5, 6, 7, 8, 9, 11, 12],
+  "publicLaunchReady": false
+}

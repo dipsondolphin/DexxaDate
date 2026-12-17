@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-17",
+  "repositoryVisibility": "PUBLIC",
+  "runUrl": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179",
+  "testedCommit": "879c3971fe1bd3ba228441343b737f96eed65331",
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {"name": "core", "conclusion": "success", "jobId": 154240608723},
+    {"name": "platform", "conclusion": "success", "jobId": 154240608759},
+    {"name": "portal", "conclusion": "success", "jobId": 154240608680},
+    {"name": "native-source", "conclusion": "success", "jobId": 154240608224}
+  ],
+  "core": {"passed": 176, "failed": 0, "skipped": 0},
+  "coreFixtureRestore": {"verifiedStores": 7, "memberDataUsed": false},
+  "handoffLinks": "passed",
+  "additivePreviewSourcePackaging": {"passed": true, "files": 140, "release": "837ee1711983"},
+  "initialPublicAttempt": {
+    "runUrl": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50033036734",
+    "testedCommit": "4599976298b725ba6513849b8a7af9ea5b1e19c1",
+    "conclusion": "failure",
+    "core": {"passed": 124, "failed": 52},
+    "otherJobs": "all three passed",
+    "cause": "Tests served absent demo dist/ after CI built the member application into dist-core/",
+    "resolution": "Portable test:core runner explicitly supplies the member build; all four jobs passed on rerun"
+  },
+  "earlierPrivateRepositoryExecutionBlocker": "Superseded by this public run; original failure retained in github-workflow.json",
+  "correctedWindowsCoreRerun": {"passed": 176, "failed": 0, "skipped": 0, "durationMs": 284397.3917},
+  "scope": "GitHub-hosted Linux source/build and disposable integration checks; no deployment or real provider/device acceptance",
+  "providerFlagsActivated": false,
+  "publicLaunchReady": false
+}

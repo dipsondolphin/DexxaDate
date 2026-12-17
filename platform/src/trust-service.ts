@@ -75,6 +75,7 @@ export class TrustService {
     return {blocked:true};
   }
   async access(memberId:string,otherId?:string){
+    if(await this.db.privacyErasureFence.findFirst({where:{memberId:{in:otherId?[memberId,otherId]:[memberId]}}}))return {allowed:false};
     const age=await this.db.memberVerification.findUnique({where:{memberId_tier:{memberId,tier:'AGE'}}});
     const restricted=await this.db.visibilityRestriction.findFirst({where:{memberId,liftedAt:null,startsAt:{lte:new Date()},OR:[{endsAt:null},{endsAt:{gt:new Date()}}]}});
     const blocked=otherId?await this.db.memberBlock.findFirst({where:{OR:[{blockerId:memberId,blockedId:otherId},{blockerId:otherId,blockedId:memberId}]}}):null;
@@ -82,12 +83,13 @@ export class TrustService {
   }
   async visible(memberId:string,ids:string[]){
     const now=new Date();
-    const [restrictions,underage,blocks]=await Promise.all([
+    const [restrictions,underage,blocks,erased]=await Promise.all([
       this.db.visibilityRestriction.findMany({where:{memberId:{in:ids},liftedAt:null,startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]},select:{memberId:true}}),
       this.db.memberVerification.findMany({where:{environment:trustEnvironment(),memberId:{in:ids},tier:'AGE',outcome:'FAILED'},select:{memberId:true}}),
       this.db.memberBlock.findMany({where:{OR:[{blockerId:memberId,blockedId:{in:ids}},{blockedId:memberId,blockerId:{in:ids}}]},select:{blockerId:true,blockedId:true}}),
+      this.db.privacyErasureFence.findMany({where:{memberId:{in:ids}},select:{memberId:true}}),
     ]);
-    const hidden=new Set([...restrictions,...underage].map(r=>r.memberId));for(const b of blocks)hidden.add(b.blockerId===memberId?b.blockedId:b.blockerId);
+    const hidden=new Set([...restrictions,...underage,...erased].map(r=>r.memberId));for(const b of blocks)hidden.add(b.blockerId===memberId?b.blockedId:b.blockerId);
     return {ids:ids.filter(id=>!hidden.has(id))};
   }
   async dashboard(actorId:string){

@@ -1,13 +1,11 @@
+import {platformPrivacyOrigins} from './platform-privacy.mjs';
 import {randomUUID} from 'node:crypto';
 import {DomainError} from './domain.mjs';
 import {actor,json,secret,sign} from './runtime.mjs';
 import {activeSession,authAudit,digest} from './auth-store.mjs';
 import {accountFingerprint,initErasureFence} from './erasure-fence.mjs';
-import {platformPrivacyOrigin,withPlatform} from './platform-privacy.mjs';
 
-// The platform runs after legacy billing so both payment stores have stopped renewals before the account record goes.
-export const erasureSteps=['checks','hospitality','relationships','profiles','referrals','membership',...(platformPrivacyOrigin()?['platform']:[]),'auth'];
-const readinessCodes=['unresolved_safety_cases','other_member_reservations','active_subscription','payment_in_progress'];
+export const erasureSteps=['checks','hospitality','relationships','profiles','referrals','membership','auth'];
 export function erasureCoordinator(db,{tx,matches,password,mfa,beforeAuthErase=async()=>{},clearLoginAttempts}){
  const columns=db.prepare('PRAGMA table_info(privacy_deletion_requests)').all().map(c=>c.name);
  for(const [name,type]of[['version','INTEGER NOT NULL DEFAULT 0'],['erasure_started_at','TEXT'],['completed_at','TEXT']])if(!columns.includes(name))db.exec(`ALTER TABLE privacy_deletion_requests ADD COLUMN ${name} ${type}`);
@@ -17,7 +15,8 @@ export function erasureCoordinator(db,{tx,matches,password,mfa,beforeAuthErase=a
  CREATE TABLE IF NOT EXISTS privacy_review_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,request_id TEXT NOT NULL,actor TEXT NOT NULL,event TEXT NOT NULL,note TEXT NOT NULL,created_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS privacy_worker_health(id INTEGER PRIMARY KEY CHECK(id=1),last_seen_at TEXT NOT NULL);`);
  initErasureFence(db,'auth');
- const origins=withPlatform({profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107'});
+ const origins={profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107',...platformPrivacyOrigins(db)};
+ if(origins.platform&&!erasureSteps.includes('platform'))erasureSteps.splice(erasureSteps.length-1,0,'platform');
  function audit(request,who,event,note=''){db.prepare('INSERT INTO privacy_review_audit(request_id,actor,event,note,created_at) VALUES(?,?,?,?,?)').run(request,who,event,note,new Date().toISOString());}
  async function staff(req,claims){
   const session=activeSession(db,claims);if(!session.mfa_enabled||session.mfa_method!=='totp')throw new DomainError(403,'Global Admin access requires an authenticator-confirmed session');
@@ -25,11 +24,11 @@ export function erasureCoordinator(db,{tx,matches,password,mfa,beforeAuthErase=a
   activeSession(db,claims);
  }
  function request(id){const r=db.prepare('SELECT rowid AS cursor,* FROM privacy_deletion_requests WHERE id=?').get(id);if(!r)throw new DomainError(404,'Deletion request not found');return r;}
- function view(r){const j=db.prepare('SELECT id,status,cursor,attempts,next_attempt,last_error,receipts,completed_at FROM privacy_erasure_jobs WHERE request_id=?').get(r.id),hold=db.prepare('SELECT active,reason,updated_at FROM privacy_holds WHERE account=?').get(r.account);return{...r,hold:hold?.active?hold:null,job:j?{...j,step:erasureSteps[j.cursor]||'completed',receipts:JSON.parse(j.receipts)}:null};}
+ function view(r){const j=db.prepare('SELECT id,status,cursor,attempts,next_attempt,last_error,receipts,completed_at FROM privacy_erasure_jobs WHERE request_id=?').get(r.id),hold=db.prepare('SELECT active,reason,updated_at FROM privacy_holds WHERE account=?').get(r.account);return{...r,hold:hold?.active?hold:null,job:j?{...j,step:j.status==='completed'?'completed':erasureSteps[j.cursor]||'completed',receipts:JSON.parse(j.receipts)}:null};}
  async function checks(account){
   if(db.prepare("SELECT 1 FROM moderation_appeals WHERE account=? AND status='pending'").get(account))throw new DomainError(409,'unresolved_safety_cases');
   const results=await Promise.all(Object.entries(origins).map(async([service,origin])=>{try{const r=await fetch(origin+'/internal/privacy-erasure/check',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sign({sub:'privacy-coordinator',scope:'privacy-erasure-check',account})},body:'{}',signal:AbortSignal.timeout(1500)});if(!r.ok)throw Error();const v=await r.json();if(v.service!==service||typeof v.ready!=='boolean')throw Error();return{service,...v};}catch{throw new DomainError(503,'participant_unavailable');}}));
-  const blocked=results.find(v=>!v.ready);if(blocked)throw new DomainError(409,readinessCodes.includes(blocked.reason)?blocked.reason:'other_member_reservations');return results;
+  const blocked=results.find(v=>!v.ready);if(blocked)throw new DomainError(409,['unresolved_safety_cases','other_member_reservations','platform_cleanup_pending','provider_cleanup_required','financial_reconciliation_required'].includes(blocked.reason)?blocked.reason:'participant_conflict');return results;
  }
  function eraseAuth(job){
   for(const table of ['notification_mail_payloads','notification_mail_receipts'])db.prepare('DELETE FROM '+table+' WHERE account=?').run(job.account);
@@ -75,7 +74,7 @@ export function erasureCoordinator(db,{tx,matches,password,mfa,beforeAuthErase=a
    let receipt;
    if(step!=='checks'&&step!=='auth'){
     const r=await fetch(origins[step]+'/internal/privacy-erasure/erase',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sign({sub:'privacy-coordinator',scope:'privacy-erasure',account:job.account,job:job.id,lease:job.lease})},body:'{}',signal:AbortSignal.timeout(5000)});
-    const v=await r.json();if(r.status===409)throw new DomainError(409,readinessCodes.includes(v.error)?v.error:'participant_conflict');if(!r.ok)throw new DomainError(503,v.error==='vendor_cleanup_pending'?'vendor_cleanup_pending':'participant_unavailable');
+    const v=await r.json();if(r.status===409)throw new DomainError(409,['unresolved_safety_cases','other_member_reservations'].includes(v.error)?v.error:'participant_conflict');if(!r.ok)throw new DomainError(503,'participant_unavailable');
     if(v.service!==step||v.job!==job.id||v.accountHash!==accountFingerprint(job.account)||v.erased!==true)throw new DomainError(503,'invalid_participant_receipt');receipt=v;
    }
    return tx(()=>{
@@ -91,7 +90,7 @@ export function erasureCoordinator(db,{tx,matches,password,mfa,beforeAuthErase=a
     return{processed:true,job:job.id,step,status:complete?'completed':'queued'};
    });
   }catch(error){
-   const blocked=error.status===409,code=[...readinessCodes,'vendor_cleanup_pending','participant_conflict','invalid_participant_receipt','identity_redaction_pending','identity_retention_hold'].includes(error.message)?error.message:'participant_unavailable';
+   const blocked=error.status===409,code=['unresolved_safety_cases','other_member_reservations','participant_conflict','invalid_participant_receipt','identity_redaction_pending','identity_retention_hold','platform_cleanup_pending','provider_cleanup_required','financial_reconciliation_required'].includes(error.message)?error.message:'participant_unavailable';
    return tx(()=>{const current=db.prepare("SELECT * FROM privacy_erasure_jobs WHERE id=? AND lease=? AND status='running'").get(job.id,job.lease);if(!current)return{processed:false,status:'lease_lost'};const attempts=current.attempts+1,status=blocked?'blocked':attempts>=5?'failed':'retry';
     db.prepare('UPDATE privacy_erasure_jobs SET status=?,attempts=?,next_attempt=?,lease=NULL,lease_until=0,last_error=? WHERE id=?').run(status,attempts,Date.now()+Math.min(300000,1000*2**attempts),code,job.id);
     if(blocked)db.prepare("UPDATE privacy_deletion_requests SET status='blocked',version=version+1 WHERE id=?").run(job.request_id);audit(job.request_id,'worker','erasure.'+status,code);return{processed:true,job:job.id,step,status};});

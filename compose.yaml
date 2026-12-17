@@ -17,6 +17,12 @@ services:
       NETWORK_RISK_DATA_FILE: ${NETWORK_RISK_DATA_FILE:-}
       NETWORK_RISK_EDGE_IP: ${NETWORK_RISK_EDGE_IP:-}
       TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+      PLATFORM_ENABLED: ${PLATFORM_ENABLED:-false}
+      PLATFORM_API_URL: ${PLATFORM_API_URL:-}
+      PLATFORM_HTTP_SERVICE_HOSTS: ${PLATFORM_HTTP_SERVICE_HOSTS:-}
+      TRUST_ENFORCEMENT_ENABLED: ${TRUST_ENFORCEMENT_ENABLED:-false}
+      PLATFORM_TRUSTED_PROXY_IPS: ${PLATFORM_TRUSTED_PROXY_IPS:-}
+      PLATFORM_CLIENT_IP_HEADER: ${PLATFORM_CLIENT_IP_HEADER:-x-real-ip}
       AUTH_URL: http://auth:4101
       PROFILE_URL: http://profiles:4103
       RELATIONSHIP_URL: http://relationships:4102
@@ -66,10 +72,12 @@ services:
       REFERRAL_URL: http://referrals:4104
       MEMBERSHIP_URL: http://membership:4105
       HOSPITALITY_URL: http://hospitality:4107
-      # Set once the additive platform holds member data; export/erasure then include it and fail closed when it is unavailable.
-      PLATFORM_PRIVACY_URL: ${PLATFORM_PRIVACY_URL:-}
       HOST: 0.0.0.0
       SERVICE: auth
+      PLATFORM_ENABLED: ${PLATFORM_ENABLED:-false}
+      PLATFORM_PRIVACY_ENABLED: ${PLATFORM_PRIVACY_ENABLED:-false}
+      PLATFORM_API_URL: ${PLATFORM_API_URL:-}
+      PLATFORM_HTTP_SERVICE_HOSTS: ${PLATFORM_HTTP_SERVICE_HOSTS:-}
     restart: unless-stopped
     mem_limit: 256m
     cap_drop: [ALL]

@@ -1,10 +1,10 @@
+import {platformPrivacyOrigins} from './platform-privacy.mjs';
 import {randomBytes,randomUUID,hkdfSync} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {Readable} from 'node:stream';
 import {DomainError} from './domain.mjs';
 import {activeSession,authAudit} from './auth-store.mjs';
 import {json,sign,streamResult} from './runtime.mjs';
-import {withPlatform} from './platform-privacy.mjs';
 import {initExportSnapshots,captureSnapshot,snapshotPage,dropSnapshot,expireSnapshots,exportServices,exportTTL,seal,open,verifyExportPage,validSnapshotSummary} from './export-snapshot.mjs';
 
 export function exportCoordinator(db,{tx,matches,password,mfa}){
@@ -16,7 +16,8 @@ export function exportCoordinator(db,{tx,matches,password,mfa}){
  const configured=process.env.PRIVACY_EXPORT_KEY;
  const master=configured||(/^[a-fA-F0-9]{64}$/.test(process.env.AUTH_EMAIL_KEY||'')?Buffer.from(hkdfSync('sha256',Buffer.from(process.env.AUTH_EMAIL_KEY,'hex'),Buffer.from('solace-export'),Buffer.from('envelope-v1'),32)).toString('hex'):null);
  if(master&&!/^[a-fA-F0-9]{64}$/.test(master))throw Error('PRIVACY_EXPORT_KEY must contain 64 hex characters');
- const origins=withPlatform({profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107'});
+ const origins={profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107',...platformPrivacyOrigins(db)};
+ if(origins.platform&&!exportServices.includes('platform'))exportServices.push('platform');
  const keyFor=j=>open(j.key_envelope,master,'export-key|'+j.id).toString('hex');
  function discard(j,status){dropSnapshot(db,j.id);db.prepare('DELETE FROM privacy_export_chunks WHERE job=?').run(j.id);db.prepare('UPDATE privacy_export_jobs SET status=?,key_envelope=NULL,lease=NULL,lease_until=0 WHERE id=?').run(status,j.id);}
  function sweep(){expireSnapshots(db);for(const j of db.prepare("SELECT j.*,a.auth_version AS current_version,a.deletion_requested_at FROM privacy_export_jobs j LEFT JOIN accounts a ON a.id=j.account WHERE j.key_envelope IS NOT NULL").all())if(j.expires_at<=Date.now()||j.current_version==null||j.current_version!==j.auth_version||j.deletion_requested_at)discard(j,j.expires_at<=Date.now()?'expired':'cancelled');

@@ -1,6 +1,18 @@
-# Handoff publication checks · 17 December 2026
+# Publication and core integration checks · 17 December 2026
 
-These checks were run while preparing the complete GitHub handoff. They are distinct from the [6 December full application/LAN evidence](../2026-12-06/README.md).
+The initial checks below were run while preparing the complete GitHub handoff. They are distinct from the [6 December full application/LAN evidence](../2026-12-06/README.md). Later on 17 December, the repository was confirmed public and the core integration batch below was run afresh.
+
+## Core integration batch
+
+The later [PostgreSQL privacy/migration update](../../PLATFORM-PRIVACY-AND-MIGRATION.md) passed **178 core tests**, **137 backend tests in 19 suites**, **five backup checks** and **five configuration checks** locally. [All four hosted jobs passed](https://github.com/dipsondolphin/DexxaDate/actions/runs/50040555154) at runtime commit `c08ba9f`, with 136 backend tests at that point. A subsequent test-only regression brings the local suite to 137 and verifies real fictional financial rows retain amounts while erasure removes billing email, checkout links and revoked tokens; runtime source is unchanged. See [the hosted receipt](github-privacy-migration.json). Coverage also includes actual seventh-participant worker contracts, 1,205-row encrypted paging, erasure/fences/recovery and staged import/retry/concurrency/reversal checks. A user-authorized read-only Paystack sandbox request returned HTTP 200; local webhook signing/tamper checks passed, with no charge or message created. Provider-generated callback delivery was not tested. [The local receipt](privacy-migration.json) contains no credentials. Imports remain staged, with no live authority switch or deployment.
+
+[Public GitHub verification passed all four jobs](https://github.com/dipsondolphin/DexxaDate/actions/runs/50034533179) at code commit `879c397`: core, Docker backend, portal and native source. All 176 Linux core tests, seven-store fictional recovery, handoff verification and source packaging passed. The corrected runner also passed 176 tests again on Windows. See [the CI receipt](github-core-integration.json). The first public attempt exposed 52 core startup failures caused by an absent demo-build directory; the corrected member-build runner passed the complete rerun. The earlier private-repository execution blocker is superseded by this successful public run.
+
+All **176 core tests**, **125 backend tests across 18 suites**, **five backup checks**, the member production build and Compose source checks passed. The backend used temporary PostgreSQL and a dedicated loopback Redis with fixture provider responses. The first backend attempt failed because that test Redis was stopped; the full rerun passed after restoring the disposable dependency. A missing-Redis preflight now fails before migrations without exposing private connection URLs. See [the machine-readable receipt](core-integration.json) and [changes, configuration and remaining core work](../../CORE-INTEGRATION-2026-12-17.md).
+
+The fresh batch did not rerun LAN/public HTTPS, vendor calls, physical devices or dependency audits. It did not activate provider/trust flags or switch member financial/verification authorities. The original launch scenarios retain their IDs and status.
+
+## Initial publication checks
 
 - Installed the native dependency tree with the committed lockfile: `npm ci` completed; its install audit reported zero vulnerabilities at that time.
 - Native TypeScript check passed; all **3 native source/session-policy tests passed** with zero failures/skips. No Android/iOS binary, physical-device or store release was produced.
@@ -13,12 +25,3 @@ These checks were run while preparing the complete GitHub handoff. They are dist
 - Added and checked the portable additive-preview packaging helper. It excludes private/generated files and creates the checksum manifest consumed by the staging/deployment scripts, with deterministic archive bytes on repeated runs.
 
 The publication includes all source families, 34 existing Android native source/configuration files, full product requirements, 44 amendments, the exact later phase request and the complete remaining-work/acceptance records. Source availability and these checks do not clear the documented public-launch gates.
-
-## Continuation checks · 17 December 2026 (later session)
-
-Fresh local runs on base commit `c85419d` with Node 24.24.0, a local disposable PostgreSQL 16 and Redis. No LAN, provider, device or hosted-CI checks were run. Machine-readable summary: [continuation-checks.json](continuation-checks.json).
-
-- **Baseline:** core build passed. The first core run had 148 passes and 21 `Startup failed` errors; the integration harness serves `server.mjs` from the sample build in `dist/`, which the guide and the manual workflow did not build. After `npm run build`: **169/169 passed**, zero skips. Platform **120/120 across 17 suites** plus **5 backup checks**, portal build, **2 body tests** and smoke, native typecheck and **3 tests**, fixture restore (7 stores) and handoff verification all passed.
-- **After this session's changes:** core **173/173 passed**, zero skips, with the cross-stack platform privacy and reconciliation cases enabled against a fresh database. Platform **124/124 across 18 suites** on a fresh database, **5 backup checks**, **5 preview-configuration checks**, core build and handoff verification passed.
-- A second platform run against an already used database produced 6 false failures in `checkout.integration.cjs` (duplicate fixture provider transaction IDs). The guide now requires a fresh database per run.
-- Production dependency audit today: core 0, portal 0, platform **2 moderate** (semver ReDoS reached through BullMQ; the fix is a BullMQ major upgrade and was not applied in this session).

@@ -8,6 +8,7 @@ import {decodeOriginal,expireOriginals} from './media-originals.mjs';
 
 // Fixed projections deliberately exclude credentials, staff notes and other members' submissions.
 export const exportQueries = {
+ platform:{accountData:null},
  auth: {
   optionalEmailReceipts:'SELECT id,category,mode,status,created_at,expires_at,attempts,last_error FROM notification_mail_receipts WHERE account=? ORDER BY created_at',
   optionalEmailPreviews:"SELECT id,account,payload FROM notification_mail_payloads WHERE account=? AND id IN (SELECT id FROM notification_mail_receipts WHERE status='preview') AND expires_at>cast(unixepoch('subsec')*1000 AS INTEGER) ORDER BY id",

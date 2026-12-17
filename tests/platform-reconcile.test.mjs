@@ -32,9 +32,9 @@ test('reconciliation flags dual billing authority, orphan privileges, unknown me
  const [woman,man,staff,support,security,erased,stranger,job]=ids(),stores=await legacyStores(t,[woman,man,staff,support,security,erased]);
  const legacy=readLegacy(stores);
  assert.deepEqual([...legacy.paid.keys()],[woman]);assert.deepEqual([...legacy.liveIdentity],[woman]);
- const report=compare(legacy,{pseudonyms:new Set([job]),members:new Set([woman,man,stranger,job,staff]),
+ const report=compare(legacy,{erased:new Set([erased]),members:new Set([woman,man,stranger,erased,staff]),staged:[{id:woman,plan:'plus',status:'active'}],
   open:[{id:woman,environment:'LIVE',source:'WEB_PAYSTACK'},{id:man,environment:'LIVE',source:'APPLE'}],
-  identity:[{id:woman,environment:'LIVE'},{id:man,environment:'SANDBOX'}],credits:[{id:man,total:'3'}],
+  identity:[{id:woman,environment:'LIVE'},{id:man,environment:'SANDBOX'}],credits:[{id:man,total:'3'},{id:job,total:'5'}],
   staff:[{id:staff,role:'GLOBAL_ADMIN'},{id:man,role:'FINANCE_ADMIN'}]});
  assert.equal(report.writes,0);
  assert.equal(report.blocking.dualPaidAccess.count,1);assert.equal(report.blocking.platformOnlyPrivilege.count,1);
@@ -42,14 +42,19 @@ test('reconciliation flags dual billing authority, orphan privileges, unknown me
  assert.equal(report.consistent.identityBothStores.count,1);assert.equal(report.consistent.staffMatched.count,1);
  assert.equal(report.decisions.legacyStaffWithoutPlatformRole.count,1);assert.equal(report.decisions.unmappedLegacyRoles.count,1);
  assert.equal(report.decisions.legacyReferralCredits.count,1);assert.equal(report.decisions.platformCredits.count,1);
+ assert.equal(report.consistent.retainedPseudonymousCredits.count,1);assert.equal(report.consistent.stagedGrantMatches.count,1);
+ assert.equal(report.decisions.legacyPaidNotStaged.count,0);assert.equal(report.blocking.erasedButActiveInLegacy.count,0);
+ const drift=compare(legacy,{erased:new Set([woman]),members:new Set(),open:[],identity:[],credits:[],staff:[],staged:[{id:woman,plan:'gold',status:'active'}]});
+ assert.equal(drift.blocking.erasedButActiveInLegacy.count,1);assert.equal(drift.decisions.stagedGrantDiffers.count,1);assert.equal(drift.blockingCount,1);
+ assert.equal(compare(legacy,{erased:new Set(),members:new Set(),open:[],identity:[],credits:[],staff:[],staged:[]}).decisions.legacyPaidNotStaged.count,1);
  const text=JSON.stringify(report);for(const id of [woman,man,staff,support,security,stranger])assert.ok(!text.includes(id));
  assert.equal(report.blocking.dualPaidAccess.samples[0].length,16);
- const sandbox=compare(legacy,{pseudonyms:new Set(),members:new Set(),open:[{id:woman,environment:'LIVE',source:'WEB_PAYSTACK'}],identity:[{id:man,environment:'SANDBOX'}],credits:[],staff:[]},{environment:'SANDBOX'});
+ const sandbox=compare(legacy,{erased:new Set(),staged:[],members:new Set(),open:[{id:woman,environment:'LIVE',source:'WEB_PAYSTACK'}],identity:[{id:man,environment:'SANDBOX'}],credits:[],staff:[]},{environment:'SANDBOX'});
  assert.equal(sandbox.blocking.dualPaidAccess.count,0);assert.equal(sandbox.blocking.sandboxIdentityInLive.count,0);
 });
 
-const database=process.env.PLATFORM_PRIVACY_TEST_DATABASE_URL;
-test('reconciliation CLI reads PostgreSQL read-only and exits by conflict state',{skip:database?false:'set PLATFORM_PRIVACY_TEST_DATABASE_URL to a disposable PostgreSQL database'},async t=>{
+const database=process.env.PLATFORM_RECONCILE_TEST_DATABASE_URL;
+test('reconciliation CLI reads PostgreSQL read-only and exits by conflict state',{skip:database?false:'set PLATFORM_RECONCILE_TEST_DATABASE_URL to a disposable PostgreSQL database'},async t=>{
  const [woman,man,staff,support,security,erased]=ids(),stores=await legacyStores(t,[woman,man,staff,support,security,erased]);
  const {PrismaClient}=createRequire(new URL('../platform/package.json',import.meta.url))('@prisma/client'),pg=new PrismaClient({datasources:{db:{url:database}}});t.after(()=>pg.$disconnect());
  const run=extra=>promisify(execFile)(process.execPath,['scripts/reconcile-platform.mjs',...Object.entries(stores).map(([k,v])=>`--${k}=${v}`),...extra],{env:{...process.env,PLATFORM_RECONCILE_DATABASE_URL:database}}).then(r=>({code:0,report:JSON.parse(r.stdout)}),e=>({code:e.code,report:e.stdout?JSON.parse(e.stdout):null,stderr:e.stderr}));

@@ -6,10 +6,8 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {exportQueries,decodeExportRow} from './privacy-export.mjs';
 import {DomainError} from './domain.mjs';
 import {expireOriginals} from './media-originals.mjs';
-import {platformExportDatasets,platformPrivacyOrigin} from './platform-privacy.mjs';
 
-export const exportServices=['auth','profiles','relationships','referrals','membership','hospitality',...(platformPrivacyOrigin()?['platform']:[])];
-const datasetNames=service=>service==='platform'?platformExportDatasets:Object.keys(exportQueries[service]||{});
+export const exportServices=['auth','profiles','relationships','referrals','membership','hospitality'];
 export const exportTTL=24*60*60*1000;
 export const exportStoreLimit=service=>(service==='profiles'?96:16)*1024*1024;
 export const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -17,7 +15,7 @@ export function seal(value,key,aad){const iv=randomBytes(12),c=createCipheriv('a
 export function open(value,key,aad){const b=Buffer.from(value),d=createDecipheriv('aes-256-gcm',Buffer.from(key,'hex'),b.subarray(0,12));d.setAAD(Buffer.from(aad));d.setAuthTag(b.subarray(-16));return Buffer.concat([d.update(b.subarray(12,-16)),d.final()]);}
 export const pageAAD=(job,service,page)=>`solace-export-v2|${job}|${service}|${page}`;
 export function validSnapshotSummary(s,account,job,service,expiresAt){
- let names=datasetNames(service);
+ let names=Object.keys(exportQueries[service]||{});
  // Exports captured before browser enrollment lack its dataset.
  if(service==='auth'&&s?.datasets&&!Object.hasOwn(s.datasets,'rememberedBrowsers')){
   names=names.filter(name=>name!=='rememberedBrowsers');
@@ -81,6 +79,6 @@ export function verifyExportPage(page,key,job,service){
  const packed=open(Buffer.from(page.payload,'base64'),key,pageAAD(job,service,page.index)),raw=gunzipSync(packed,{maxOutputLength:128*1024});
  if(raw.length!==page.bytes||digest(raw)!==page.hash)throw Error('Export page integrity failed');
  const lines=raw.toString('utf8').trimEnd().split('\n');if(lines.length!==page.records||!raw.toString().endsWith('\n'))throw Error('Export page count mismatch');
- for(const line of lines){const r=JSON.parse(line);if(r.type!=='record'||r.service!==service||!datasetNames(service).includes(r.dataset)||!r.data||typeof r.data!=='object')throw Error('Export record mismatch');}
+ for(const line of lines){const r=JSON.parse(line);if(r.type!=='record'||r.service!==service||!Object.hasOwn(exportQueries[service],r.dataset)||!r.data||typeof r.data!=='object')throw Error('Export record mismatch');}
  return {packed,raw,lines:lines.map(line=>JSON.parse(line))};
 }
