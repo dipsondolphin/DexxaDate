@@ -15,7 +15,9 @@ Checks 1 (privacy export) and 10 (member report to reviewer decision) passed on 
 | 11 · Operational alert | Pending Resend setup and inbox confirmation. | Verify provider acceptance and delivery to the designated operator mailbox. Rollback and the 450-request capacity rehearsal passed separately. |
 | 12 · Live paid access | Pending sandbox payment acceptance, live configuration and the payer's approval of the displayed USD amount. | Verify a single authorized Plus purchase, its provider reference, receipt and paid access. |
 
-Cloud rehearsal on 17 December 2026 used app revision `37f7d51` and the isolated backup verifier from `e6997ca`. The encrypted PostgreSQL backup restored with matching row counts and SHA-256 fingerprints across 59 tables. Fresh production has a separate private database with zero payment orders and zero imported legacy membership or referral records. Checkout is frozen.
+Cloud rehearsal on 17 December 2026 used app revision `37f7d51`. Both the sandbox and fresh production encrypted PostgreSQL backups restored with matching row counts and SHA-256 fingerprints across 59 tables. Fresh production has a separate private database with zero payment orders and zero imported legacy membership or referral records. Checkout is frozen.
+
+The same session passed 181 automated core tests and the seven-store SQLite fixture restore. The combined runner reported missing deployment inputs. Live delivery and device results remain open in the table above.
 
 ## Run the automated portion once
 
