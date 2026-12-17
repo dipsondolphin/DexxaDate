@@ -4,7 +4,7 @@ Checks 1 (privacy export) and 10 (member report to reviewer decision) passed on 
 
 | Check | Acceptance exercise | Evidence to retain |
 | --- | --- | --- |
-| 2 · Account deletion | A Global Admin reviews the existing fictional deletion, confirms the account and approves it with a fresh authenticator code. Wait for the worker to finish. | Completed job, six store receipts and denied access for the erased account |
+| 2 · Account deletion | A Global Admin reviews the existing fictional deletion, confirms the account and approves it with a fresh authenticator code. Wait for the worker to finish. | Completed job, six store receipts (seven once `PLATFORM_PRIVACY_URL` adds the new platform; required before it holds member data) and denied access for the erased account |
 | 3 · Backup recovery | Restore the pre-deletion backup in isolation. Reconcile the completed deletion before exposing the restored services. Compare receipts against a separate current snapshot and check the erased member and media are inaccessible. | Named QA job found, zero missing receipts across six stores and an application access check |
 | 4 · Public HTTPS | Open the public sandbox from outside the LAN. Exercise HTTP redirection, certificate validation, member page, API and callback routes. | Public origin, certificate result and sandbox release check output |
 | 5 · Recovery email | Request a reset for a controlled mailbox. Use its delivered link, verify the new password and MFA, and retry the used link. | Inbox delivery, successful reset and rejected second use |

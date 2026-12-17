@@ -10,6 +10,7 @@ import { CameraTickets } from './camera-tickets';
 import { TrustService } from './trust-service';
 import { TrustWorker } from './trust-worker';
 import { HealthController,Observability } from './observability';
+import { PrivacyController, PrivacyParticipant } from './privacy';
 import { Module } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
@@ -55,6 +56,7 @@ if (stores && !enabled)
   controllers: [
     PricingController,
     HealthController,
+    PrivacyController,
     ...(contacts?[ContactController]:[]),
     ...(contacts?[TrustController,TrustAdminController,TrustWebhooksController,CameraHandoffController]:[]),
     ...(stores
@@ -77,6 +79,7 @@ if (stores && !enabled)
   providers: [
     Database,
     Observability,
+    PrivacyParticipant,
     EntitlementService,
     ...(contacts?[ContactVerification,OtpDelivery]:[]),
     ...(contacts?[AwsFaceVerification,PhotoVerification,VerificationCosts,VerificationRouter,IdentityVerification,TrustService,TrustWorker,TrustAdminGuard,CameraTickets]:[]),

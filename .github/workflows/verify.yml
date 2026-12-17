@@ -27,6 +27,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm ci
       - run: npm run build:core
+      # Integration tests start server.mjs, which serves the sample build from dist/.
+      - run: npm run build
       - name: Isolated core regression
         run: node --test --test-concurrency=1 tests/*.test.mjs
         env:

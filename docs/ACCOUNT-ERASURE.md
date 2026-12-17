@@ -63,3 +63,17 @@ Validation: all 41 backend tests pass; web TypeScript/production build passes; i
 
 
 Identity provider sessions, when present, are cleaned up before the final local-auth deletion receipt. The identity worker requests and confirms provider redaction; pending/unavailable cleanup leaves auth erasure retryable. Reviewed retention holds pause new provider cleanup requests. Identity-owned metadata is erased and late writes are fenced. This does not claim destruction of unreviewed provider backups or physical backup copies. See [identity cleanup operations](IDENTITY-VERIFICATION.md).
+
+
+## New PostgreSQL platform participant (17 December 2026)
+
+When `PLATFORM_PRIVACY_URL` is set on the auth service, the additive NestJS/PostgreSQL platform joins as a seventh participant named `platform`. Without it, behavior is unchanged and the platform must hold no member data. The sequence becomes checks, hospitality, relationships, profiles, referrals, membership, **platform**, auth, so both billing stores stop renewals before the account record is removed. The platform needs `PRIVACY_AUTH_URL` (the auth origin) to validate each job lease; if either side is missing or unavailable the job retries and never completes partially.
+
+- Readiness blocks with `active_subscription` (an auto-renewing platform subscription; the member cancels it first, store subscriptions in the App Store/Google Play), `payment_in_progress` (an unresolved checkout attempt from the last 48 hours) or `unresolved_safety_cases` (open trust review about the member). Staff retry after it is resolved.
+- Vendor-held verification media is purged first: erasure sets outstanding liveness/face resources due now and returns `vendor_cleanup_pending` until the trust worker has deleted them.
+- Removed: contact challenges, consents, phone/ID-document proofs, risk signals, push devices, saved payment authorizations, transfer accounts, verification status, store-customer polling, reminders, blocks in either direction and export snapshots.
+- Retained but pseudonymized with the erasure job ID: payment orders (encrypted email removed), attempts (checkout data removed), memberships (auto-renew off, customer code removed), store purchases, credit ledger, verification checks (provider reference, country, document type and photo IDs removed), revoked staff roles, closed review cases, restrictions and the access audit. The credit ledger and audit log stay append-only; a database trigger permits only this pseudonym change inside the erasure transaction.
+- A PostgreSQL fence stores the same account fingerprint as the other stores and rejects later inserts/updates for the erased account in every member-keyed table (late webhooks, retries, restores).
+- Known limits: encrypted provider webhook payloads are kept under their retention policy; vendor-side applicant records (Dojah/Smile/Sumsub) and RevenueCat customers need provider deletion procedures; deletion-aware restore checks for the PostgreSQL backup are not yet automated.
+
+Evidence: `platform/tests/privacy.integration.cjs` (4 checks) and the cross-stack `tests/platform-privacy-integration.test.mjs`, which runs the real auth coordinator and platform against PostgreSQL.

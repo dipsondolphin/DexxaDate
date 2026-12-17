@@ -12,12 +12,13 @@ cd DexxaDate
 git checkout main
 npm ci
 npm run build:core
+npm run build
 node --test --test-concurrency=1 tests/*.test.mjs
 node scripts/restore-drill.mjs --fixture
 node scripts/verify-handoff.mjs
 ```
 
-Set `FFMPEG_PATH` and `FFPROBE_PATH` explicitly if the encoders are not on PATH. The serialized test command matches the recorded acceptance harness and avoids competing media/service test peaks. Tests create their own temporary stores and fictional records. Do not substitute member databases or merchant live credentials.
+`npm run build` is required before the tests: about 21 integration tests start `server.mjs`, which serves the sample build from `dist/`. Without it they fail with `Startup failed` (reproduced 17 December 2026; the manual GitHub workflow now runs this step too). Set `FFMPEG_PATH` and `FFPROBE_PATH` explicitly if the encoders are not on PATH. The serialized test command matches the recorded acceptance harness and avoids competing media/service test peaks. Tests create their own temporary stores and fictional records. Do not substitute member databases or merchant live credentials.
 
 `npm run build` builds the sample/demo experience. `npm run build:core` builds the actual member app into `dist-core/`. The existing local-stack launcher expects `dist/`; to inspect local source, follow [README](../README.md) or the installer/build-mode instructions rather than assuming the two build outputs are interchangeable.
 
@@ -51,6 +52,26 @@ node scripts/test-all.mjs
 ```
 
 This runs actual PostgreSQL/Redis transactions and fixture provider HTTP responses. A passing adapter test is not a live provider decision, payment settlement or delivered callback.
+
+Use a **fresh** disposable database and Redis for each full backend run. Re-running the suite against a database that already holds a previous run's rows produced six false failures in `checkout.integration.cjs` (duplicate fixture provider transaction IDs) on 17 December 2026; the same code passed on a fresh database.
+
+### Cross-stack privacy and reconciliation checks
+
+The new platform takes part in account export/erasure. With a built platform (`cd platform && npm run build`) and a migrated, seeded disposable database:
+
+```sh
+PLATFORM_PRIVACY_TEST_DATABASE_URL=YOUR_DISPOSABLE_POSTGRES_URL node --test tests/platform-privacy-integration.test.mjs tests/platform-reconcile.test.mjs
+```
+
+This starts the real auth coordinator and member services with the real platform, then checks immediate and background exports (seven stores) and a full erasure with platform blocking, receipt and fence. Without the variable the database-backed cases are reported as skipped, not passed; the dataset-name consistency and pure reconciliation checks still run.
+
+Before any cutover, run the read-only reconciliation against copies or read-only replicas:
+
+```sh
+PLATFORM_RECONCILE_DATABASE_URL=READ_ONLY_URL node scripts/reconcile-platform.mjs --auth=auth.sqlite --membership=membership.sqlite --referrals=referrals.sqlite --relationships=relationships.sqlite --environment=LIVE
+```
+
+Exit 0 means no blocking conflicts, 1 lists blocking conflicts (paid access in both billing authorities, platform-only staff privilege, platform data for unknown accounts, sandbox identity badges in a live environment), 2 means missing inputs. It prints counts and one-way fingerprints only and writes nothing.
 
 ## Next.js portal
 

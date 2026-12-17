@@ -54,7 +54,7 @@ def prepare(config, core_env, host, release, network='solace-lan_services'):
             'DATABASE_URL':'postgresql://solace_platform:'+postgres+'@platform-db:5432/solace_platform?connection_limit=5&pool_timeout=5',
             'TOKEN_SECRET':signing,'PRICING_SESSION_URL':'http://auth:4101/internal/session',
             'BILLING_CUSTOMER_URL':'http://auth:4101/internal/billing/customer',
-            'TRUST_PROFILE_ORIGIN':'http://profiles:4103','INTERNAL_HTTP_SERVICE_HOSTS':'auth,profiles',
+            'TRUST_PROFILE_ORIGIN':'http://profiles:4103','PRIVACY_AUTH_URL':'http://auth:4101','INTERNAL_HTTP_SERVICE_HOSTS':'auth,profiles',
             'PRICING_HOST':'0.0.0.0','PRICING_PORT':'4202','PRICING_CORS_ORIGINS':public,
             'BILLING_PHASE3_ENABLED':'true','BILLING_ENVIRONMENT':'SANDBOX',
             'BILLING_REDIS_URL':'redis://:'+redis+'@platform-redis:6379/0',

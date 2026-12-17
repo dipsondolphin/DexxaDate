@@ -431,3 +431,36 @@ model IdentityDocumentProof {
  @@index([memberId])
  @@map("identity_document_proofs")
 }
+
+// Account export/erasure participation (see migration 202612170001_privacy_participation).
+model PrivacyExportSnapshot {
+  job       String               @id @db.Uuid
+  account   String               @db.Uuid
+  expiresAt BigInt               @map("expires_at")
+  summary   Json
+  pages     PrivacyExportPage[]
+
+  @@index([expiresAt], map: "privacy_export_snapshots_expiry")
+  @@map("privacy_export_snapshots")
+}
+
+model PrivacyExportPage {
+  job      String                @db.Uuid
+  snapshot PrivacyExportSnapshot @relation(fields: [job], references: [job], onDelete: Cascade)
+  page     Int
+  payload  Bytes
+  hash     String                @db.Char(64)
+  bytes    Int
+  records  Int
+
+  @@id([job, page])
+  @@map("privacy_export_pages")
+}
+
+model PrivacyErasureFence {
+  accountHash String   @id @map("account_hash") @db.Char(64)
+  jobId       String   @unique(map: "privacy_erasure_fence_job_key") @map("job_id") @db.Uuid
+  erasedAt    DateTime @default(now()) @map("erased_at") @db.Timestamptz(3)
+
+  @@map("privacy_erasure_fence")
+}

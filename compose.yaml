@@ -66,6 +66,8 @@ services:
       REFERRAL_URL: http://referrals:4104
       MEMBERSHIP_URL: http://membership:4105
       HOSPITALITY_URL: http://hospitality:4107
+      # Set once the additive platform holds member data; export/erasure then include it and fail closed when it is unavailable.
+      PLATFORM_PRIVACY_URL: ${PLATFORM_PRIVACY_URL:-}
       HOST: 0.0.0.0
       SERVICE: auth
     restart: unless-stopped

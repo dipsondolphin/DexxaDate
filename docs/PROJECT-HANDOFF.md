@@ -52,10 +52,17 @@ The combined core runner exited **2** for missing acceptance inputs, with no fai
 
 The [17 December publication checks](evidence/2026-12-17/README.md) separately record fresh native dependency/type/policy checks, source hygiene, portable checker/packaging, documentation/evidence consistency and workflow validation. The manual GitHub workflow was dispatched, but GitHub prevented all jobs from starting due to account billing/spending-limit settings; the account owner must resolve that setting before rerunning. No GitHub-hosted green run is claimed here.
 
+## 17 December 2026 continuation
+
+- **Baseline reproduced.** Core build, platform 120/120 plus 5 backup checks, portal build/body/smoke, native 3/3, fixture restore and handoff checks passed. The core suite first showed 21 startup failures: the integration harness needs the sample `npm run build` output in `dist/`, which the testing guide and the manual workflow omitted. With it, 169/169 passed under Node 24. Guide and workflow corrected.
+- **Platform privacy participant.** `platform/src/privacy.ts` plus migration `202612170001_privacy_participation` make the new PostgreSQL store a lease-checked participant in immediate export, background export (sealed pages) and erasure (readiness blocks, vendor purge first, removal, pseudonymized financial/audit retention, PostgreSQL fence). The account services include it only when `PLATFORM_PRIVACY_URL` is set, so existing deployments are unchanged until configured.
+- **Cutover reconciliation.** `scripts/reconcile-platform.mjs` is a read-only report comparing legacy memberships, live identity attestations, referral credits and staff roles with platform entitlements, badges, credits and roles. It never copies or changes state.
+- Exact commands and results: [continuation evidence](evidence/2026-12-17/README.md).
+
 ## Remaining work and sequence
 
-1. Continue authenticated member/staff integration and reconcile old/new account, membership, credit, badge and role state before switching authorities.
-2. Add new PostgreSQL and every enabled vendor to privacy export/erasure. Prove deletion propagation and recovery overlays; close authorized staged QA deletion.
+1. Continue authenticated member/staff integration. Run `scripts/reconcile-platform.mjs` (read-only, 17 Dec) against the real stores, obtain approved role/credit/badge mapping decisions for what it reports, then migrate to one authority before switching members.
+2. Configure `PLATFORM_PRIVACY_URL` (auth) and `PRIVACY_AUTH_URL` (platform) wherever the platform holds member data; the participant exists and is cross-stack tested (17 Dec). Still add enabled vendors' own deletion, PostgreSQL deletion-aware restore and close the authorized staged QA deletion.
 3. Obtain cloud IP/SSH identity and public hostname; configure trusted HTTPS, private networks, persistence, least privilege, secrets, off-host backup/key recovery and monitoring. No cloud target was supplied in this chat.
 4. Configure only approved provider/country/currency/price routes. Exact missing settings and merchant/account prerequisites are in [the cloud report](CLOUD-READINESS-2026-12-06.md). Keep unused providers disabled.
 5. Complete real sandbox payment/identity callbacks, subscription/refund/dispute/replay behavior, delivered email/reset/operator alerts, physical-phone and authenticated load acceptance, then an explicitly authorized live paid-access check.
