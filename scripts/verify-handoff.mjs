@@ -22,5 +22,5 @@ assert.equal(summary.date,'2026-12-06');assert.equal(summary.publicLaunchReady,f
 assert.equal(auth.results.length,summary.authenticatedLanChecks);assert(auth.results.every(value=>value.passed));assert.equal(auth.pending.length,0);
 assert.equal(preview.status,'passed');assert.equal(preview.https.passed,summary.previewLanChecks);assert.equal(preview.encryptedRestore,true);
 assert((await readFile(resolve(root,'docs/requirements/PHASED-PAYMENTS-AND-VERIFICATION.txt'),'utf8')).includes('Phase 11:'));
-for(const path of ['platform/prisma/schema.prisma','platform/Dockerfile','web-next/Dockerfile','mobile/App.tsx','mobile/android/app/src/main/AndroidManifest.xml','compose.platform-test.yaml','.github/workflows/verify.yml','scripts/check-lan-auth.mjs'])assert((await stat(resolve(root,path))).isFile(),path+' missing');
+for(const path of ['platform/prisma/schema.prisma','platform/Dockerfile','web-next/Dockerfile','mobile/App.tsx','mobile/android/app/src/main/AndroidManifest.xml','compose.platform-test.yaml','.github/workflows/verify.yml','scripts/check-lan-auth.mjs','ops/platform/package-preview.py'])assert((await stat(resolve(root,path))).isFile(),path+' missing');
 console.log(`PASS: ${documents.length} handoff documents, ${links} local links, required source paths and dated evidence consistency.`);

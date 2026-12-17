@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-17",
+  "repository": "dipsondolphin/DexxaDate",
+  "runId": 50022647559,
+  "url": "https://github.com/dipsondolphin/DexxaDate/actions/runs/50022647559",
+  "headSha": "0ac05411285ffb2dd8b400276729901eddd2cb8f",
+  "event": "workflow_dispatch",
+  "status": "completed",
+  "conclusion": "failure",
+  "jobsStarted": 0,
+  "testStepsExecuted": 0,
+  "cause": "GitHub prevented jobs from starting because of account billing or spending-limit settings",
+  "codeFailureEstablished": false,
+  "requiredAction": "Repository/account owner resolves GitHub Billing & plans, then reruns the workflow"
+}

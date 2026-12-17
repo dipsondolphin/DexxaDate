@@ -37,6 +37,7 @@ The original product name is DexxaDate. The later attached engineering brief exp
 | `mobile/` | React Native/Expo app, native configuration, purchase/verification screens and policy tests |
 | `ops/install.sh`, `compose.yaml`, `compose.core.yaml` | Existing core installer/public deployment path and private service topology |
 | `ops/platform/`, `compose.platform.yaml` | Additive, provider-disabled LAN preview preparation/deployment/health/backup/rollback |
+| `ops/platform/package-preview.py` | Reproducible source bundle/checksum manifest for that LAN preview, without private chat-local packaging dependencies |
 | `compose.platform-test.yaml` | Disposable private PostgreSQL/Redis test stack; no provider keys or published DB ports |
 | `scripts/check-lan-auth.mjs` | Portable fictional-account LAN sign-in/read/access/revocation batch |
 | `docs/evidence/2026-12-06/` | Sanitized recorded receipts and exact result scope; raw private logs remain excluded |
@@ -49,7 +50,7 @@ On 6 December: 169 core tests (zero failures/skips), 120 backend tests across 17
 
 The combined core runner exited **2** for missing acceptance inputs, with no failed code checks. Public staging, provider configuration and restored QA erasure evidence remained unavailable. Exact dated results are in [the readiness report](CLOUD-READINESS-2026-12-06.md). The 17 December handoff does not refresh those audit or production-readiness claims.
 
-The [17 December publication checks](evidence/2026-12-17/README.md) separately record fresh native dependency/type/policy checks, source hygiene, portable-checker syntax, documentation/evidence consistency and workflow validation. The manual GitHub workflow is supplied for repeatable tests; no GitHub-hosted green run is claimed here.
+The [17 December publication checks](evidence/2026-12-17/README.md) separately record fresh native dependency/type/policy checks, source hygiene, portable checker/packaging, documentation/evidence consistency and workflow validation. The manual GitHub workflow was dispatched, but GitHub prevented all jobs from starting due to account billing/spending-limit settings; the account owner must resolve that setting before rerunning. No GitHub-hosted green run is claimed here.
 
 ## Remaining work and sequence
 

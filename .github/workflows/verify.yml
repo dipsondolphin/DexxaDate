@@ -36,6 +36,8 @@ jobs:
         run: node scripts/restore-drill.mjs --fixture
       - name: Source handoff links and evidence consistency
         run: node scripts/verify-handoff.mjs
+      - name: Build verified additive preview source bundle
+        run: python3 ops/platform/package-preview.py
 
   platform:
     runs-on: ubuntu-latest
