@@ -1,6 +1,8 @@
 import importlib.util, json, os, pathlib, stat, tempfile, unittest
 spec=importlib.util.spec_from_file_location('prepare',pathlib.Path(__file__).with_name('prepare.py'))
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+public_spec=importlib.util.spec_from_file_location('prepare_public',pathlib.Path(__file__).with_name('prepare-public.py'))
+public_module=importlib.util.module_from_spec(public_spec);public_spec.loader.exec_module(public_module)
 class PrepareTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=pathlib.Path(self.temp.name);self.core=self.root/'core.env';self.core.write_text('TOKEN_SECRET='+('a'*96)+'\n');self.config=self.root/'config'
@@ -34,4 +36,27 @@ class PrepareTests(unittest.TestCase):
     def test_changed_account_signing_key_is_not_silently_applied(self):
         self.prepare();self.core.write_text('TOKEN_SECRET='+('b'*96)+'\n')
         with self.assertRaises(ValueError):self.prepare()
+    def test_public_stage_enables_only_matching_provider_credentials(self):
+        os.chmod(self.core,0o600)
+        providers=self.root/'providers.env'
+        providers.write_text('PAYSTACK_SECRET_KEY=sk_test_'+('a'*20)+'\n'
+                             'PAYSTACK_WEBHOOK_SECRET=whsec_'+('b'*20)+'\n'
+                             'FLUTTERWAVE_SECRET_KEY=FLWSECK_TEST-'+('c'*20)+'\n'
+                             'FLUTTERWAVE_WEBHOOK_HASH='+('d'*64)+'\n')
+        os.chmod(providers,0o600)
+        result=public_module.prepare_public(self.root,'production','date.dexxabyte.com','billing.dexxabyte.com','a'*40)
+        self.assertIn('PAYSTACK_SECRET_KEY',result['missingProviderFields'])
+        self.assertIn('FLUTTERWAVE_SECRET_KEY',result['missingProviderFields'])
+        platform=module.parse_env(self.root/'platform/platform.env')
+        core=module.parse_env(self.root/'core-public.env')
+        self.assertNotIn('PAYSTACK_SECRET_KEY',platform)
+        self.assertNotIn('FLUTTERWAVE_SECRET_KEY',platform)
+        self.assertEqual(platform['BILLING_ENVIRONMENT'],'LIVE')
+        self.assertEqual(platform['CUTOVER_REQUIRE_ACTIVE'],'true')
+        self.assertEqual(core['CORE_FINANCIAL_MODE'],'frozen')
+        self.assertEqual(core['BILLING_MODE'],'off')
+        public_module.prepare_public(self.root,'production','date.dexxabyte.com','billing.dexxabyte.com','b'*40)
+        self.assertEqual(platform['PLATFORM_BACKUP_KEY'],module.parse_env(self.root/'platform/platform.env')['PLATFORM_BACKUP_KEY'])
+        with self.assertRaises(ValueError):
+            public_module.prepare_public(self.root,'sandbox','staging-date.dexxabyte.com','staging-billing.dexxabyte.com','b'*40)
 if __name__=='__main__':unittest.main()

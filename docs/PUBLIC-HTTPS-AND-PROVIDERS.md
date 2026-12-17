@@ -15,6 +15,18 @@ Use `ops/bootstrap-public-ubuntu.sh` from the VM console with the deployment SSH
 
 The sandbox and production use separate credentials and databases. On a single public VM, finish the sandbox rehearsal before moving ports 80 and 443 to the production edge. Keep the sandbox data and test receipts available for review.
 
+For a Paystack and Flutterwave rollout, render the private launch files from the selected stage's core and provider inputs. This preserves generated keys, enables only the configured provider pair, and reports missing fields by name. Checkout stays frozen while the production catalogue, identity and email are being accepted.
+
+```sh
+revision=$(git rev-parse HEAD)
+python3 ops/platform/prepare-public.py \
+  --config-dir "$HOME/.config/dexxadate/sandbox" \
+  --stage sandbox --app staging-date.dexxabyte.com --portal staging-billing.dexxabyte.com \
+  --release "$revision"
+```
+
+Use `core-public.env` and `platform/compose.env` for the generated Compose settings. Use separate `dexxa-sandbox-core` and `dexxa-sandbox-platform` project names for the sandbox, and `dexxa-production-core` and `dexxa-production-platform` for production. Select the mail profile once the matching Resend credentials are configured.
+
 ## Private provider settings
 
 The operator can create a separate private intake file from this checkout. Open it on the deployment host and fill the fields for the selected providers.

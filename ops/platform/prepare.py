@@ -42,11 +42,25 @@ def prepare(config, core_env, host, release, network='solace-lan_services'):
     core = parse_env(core_env)
     signing = core.get('TOKEN_SECRET', '')
     if len(signing) < 48: raise ValueError('The existing account signing key is required')
+    public = 'https://' + host + ':8444'
+    present = prepare_platform(config, signing, public)
+    compose = {'PLATFORM_RELEASE':release,'PLATFORM_CONFIG_DIR':str(config.resolve()),'PLATFORM_LAN_HOST':host,
+               'CORE_SERVICES_NETWORK':network,'PLATFORM_PRIVATE_SUBNET':'172.31.249.0/24','PLATFORM_PORTAL_PRIVATE_IP':'172.31.249.10'}
+    target = config/'compose.env'
+    if target.is_symlink(): raise ValueError('Compose configuration cannot be a symlink')
+    if target.exists(): target.write_text(env_text(compose), encoding='utf-8')
+    else: write_new(target, env_text(compose), 0o600)
+    os.chmod(target, 0o600)
+    return {'configured':True,'reusedSecrets':bool(present),'url':public,'release':release}
+
+def prepare_platform(config, signing, public):
+    # Compose bind mounts retain file permissions. The host directory is mode 0700.
     private_dir(config)
     names = ['postgres-password','redis.conf','platform.env','portal.env']
     present = [name for name in names if (config/name).exists()]
+    for name in names:
+        if (config/name).is_symlink(): raise ValueError('Platform configuration cannot contain symlinks')
     if present and len(present) != len(names): raise ValueError('Partial configuration detected; review it before proceeding')
-    public = 'https://' + host + ':8444'
     if not present:
         postgres, redis = secrets.token_hex(32), secrets.token_hex(32)
         handoff = secrets.token_hex(48)
@@ -84,15 +98,7 @@ def prepare(config, core_env, host, release, network='solace-lan_services'):
     for name in names:
         path = config/name
         if path.is_symlink() or not path.is_file(): raise ValueError('Configuration must contain regular files')
-    compose = {'PLATFORM_RELEASE':release,'PLATFORM_CONFIG_DIR':str(config.resolve()),'PLATFORM_LAN_HOST':host,
-               'CORE_SERVICES_NETWORK':network,'PLATFORM_PRIVATE_SUBNET':'172.31.249.0/24','PLATFORM_PORTAL_PRIVATE_IP':'172.31.249.10'}
-    # Compose file mounts preserve host permissions. 0444 secret files are protected by the 0700 parent directory.
-    target = config/'compose.env'
-    if target.is_symlink(): raise ValueError('Compose configuration cannot be a symlink')
-    if target.exists(): target.write_text(env_text(compose), encoding='utf-8')
-    else: write_new(target, env_text(compose), 0o600)
-    os.chmod(target, 0o600)
-    return {'configured':True,'reusedSecrets':bool(present),'url':public,'release':release}
+    return present
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
