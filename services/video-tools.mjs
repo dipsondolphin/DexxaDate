@@ -19,4 +19,4 @@ export function runVideoTool(name,args,{signal,timeout=90000,cwd}={}){
  });
 }
 let available;
-export function videoToolsReady(){return available??=Promise.all(['ffmpeg','ffprobe'].map(name=>runVideoTool(name,['-version'],{timeout:5000}).then(s=>{const m=s.match(/version\s+(\d+)/);return Boolean(m&&Number(m[1])>=6);}))).then(v=>v.every(Boolean)).catch(()=>false);}
+export function videoToolsReady(){return available??=Promise.all(['ffmpeg','ffprobe'].map(name=>runVideoTool(name,['-version'],{timeout:5000}).then(s=>{const m=s.match(/version\s+n?(\d+)/);return Boolean(m&&Number(m[1])>=6);}))).then(v=>v.every(Boolean)).catch(()=>false);}
