@@ -1,0 +1,179 @@
+You are a principal-level engineer and security-minded architect. Build the
+payments and user-verification platform for "Solace", a dating app by
+DexxaByte, used in Nigeria and internationally. Deliver complete,
+production-ready code with no placeholders, TODOs or pseudo-code. Every secret,
+ID and endpoint comes from environment variables, and you list them all in
+.env.example.
+
+HONESTY RULES
+- Do not invent API endpoints, SDK methods, webhook fields or pricing. If you
+  are not certain of a provider's current API, say so explicitly and tell me
+  which doc page I must check. If you can browse, read the official docs first.
+- Flag every assumption about store policy, provider limits or regional
+  availability so I can verify it.
+
+STACK
+Backend: NestJS (TypeScript), Prisma, PostgreSQL, Redis, BullMQ, Docker,
+deployable on Coolify. Web: Next.js (App Router), Tailwind. Mobile: React
+Native CLI (iOS + Android). Cloud: AWS for Rekognition and S3.
+
+═══ PART A: PAYMENTS ═══
+
+Providers
+- Paystack: primary for Nigeria (cards, bank transfer, USSD, dedicated
+  virtual accounts, NGN).
+- Flutterwave: multi-currency fallback and international cards.
+- RevenueCat + Apple IAP + Google Play Billing: all in-app digital purchases
+  on mobile (subscriptions, boosts, super likes, gifts).
+- LATER (design for it now, build behind a feature flag in Phase 9): Paddle
+  Billing as Merchant of Record, and a Stripe adapter for a future foreign
+  entity.
+
+Architecture rules
+1. Define a PaymentProvider interface (createCheckout, verify, handleWebhook,
+   refund, cancelSubscription, chargeAuthorization) and implement it for
+   Paystack and Flutterwave. Paddle and Stripe must be addable later with no
+   changes to business logic.
+2. A ProviderRouter chooses the provider by country, currency and payment
+   method, with automatic failover to the secondary provider when the primary
+   returns errors or is circuit-broken (use a Redis-backed circuit breaker).
+   Routing rules live in a database table, not in code.
+3. One entitlement source of truth in our own Postgres. Every purchase from any
+   source (WEB_PAYSTACK, WEB_FLUTTERWAVE, APPLE, GOOGLE, later PADDLE or
+   STRIPE) writes to the same entitlements table with a source enum. RevenueCat
+   is an input, never the authority. Use RevenueCat's app_user_id = our user
+   UUID, and handle RevenueCat webhooks (INITIAL_PURCHASE, RENEWAL,
+   CANCELLATION, EXPIRATION, BILLING_ISSUE, REFUND, PRODUCT_CHANGE) with
+   idempotency and a reconciliation job that periodically compares our state
+   with RevenueCat's REST API.
+4. Every webhook (Paystack, Flutterwave, RevenueCat) must verify its signature,
+   be stored in webhook_events with a unique event id, be processed
+   idempotently via BullMQ, and be replayable by an admin.
+5. Prevent double billing: block a second subscription if any active
+   entitlement exists from any source.
+6. Money is stored as integer minor units with an ISO currency code. Never
+   use floats.
+
+Channel pricing
+- Tables: price_catalog (sku, channel, country, currency, amount_minor,
+  store_product_id, effective_from, effective_to) and channel_fee_config
+  (channel, country, program, fee_rate, effective_from).
+- Pure function computeStorePrice(webPriceMinor, webFeeRate, storeFeeRate,
+  allowedPricePoints[]) = webPrice * (1 - webFee) / (1 - storeFee), rounded up
+  to the nearest allowed price point. Unit-test it thoroughly.
+- Inside the mobile app, never show, mention or link to web prices or web
+  checkout unless the user's country is in steering_allowed_countries
+  (empty by default). Web discounts are advertised only on the website and
+  outside the app.
+- SKUs: premium_monthly, premium_quarterly, premium_annual, boost_1, boost_5,
+  super_like_5, super_like_15, gift_rose, gift_diamond. Subscriptions
+  auto-renew; boosts, super likes and gifts are consumables tracked in a
+  credit ledger.
+
+Subscriptions on web
+- Paystack: use authorization codes plus plans, with dunning (retry schedule,
+  grace period, email and push reminders, cancel after the final failure).
+- Flutterwave: use payment plans or tokenised charges, with the same dunning.
+- Handle refunds, chargebacks and disputes, and auto-suspend benefits on
+  chargeback.
+
+═══ PART B: USER VERIFICATION ═══
+
+Design as a tiered state machine, because expensive checks are only run when a
+user has earned them.
+
+Tier 1: Contact verification (at signup)
+- Email verification link plus phone OTP.
+- OtpProvider interface with Termii (SMS and its WhatsApp or voice channels
+  where supported) as primary, and the WhatsApp Cloud API as an alternative
+  channel. Fallback order: WhatsApp then SMS then voice.
+- Rate limits (per phone, per IP, per device) in Redis, OTP expiry, max
+  attempts, hashed OTP storage, and a cooldown ladder.
+- Block disposable emails and known VoIP or virtual numbers where a reliable
+  lookup is available. State which lookup you use and its cost.
+
+Tier 2: Photo verification (badge: "Photo Verified")
+- AWS Rekognition Face Liveness: create session, return the session id to the
+  client, fetch results server-side, never trust the client's result.
+- Then CompareFaces between the liveness reference image and the user's profile
+  photos, with configurable similarity thresholds stored in the database.
+- Store images in a private S3 bucket with SSE-KMS, short retention, and
+  signed URLs only. Delete the liveness images after the decision unless the
+  user consents to keep them. Store only the outcome, score band and timestamp.
+- Mobile note: the official Face Liveness UI components target web, iOS
+  and Android natively. For React Native CLI, tell me honestly which
+  integration route is viable (native bridge modules or a hardened WebView),
+  with the trade-offs, then implement the best one.
+- Confirm Rekognition Face Liveness availability by AWS region and flag the
+  cross-border data transfer implications under NDPA 2023.
+
+Tier 3: Age assurance (18+)
+- Use Rekognition face attribute estimates (AgeRange) as a first pass. If the
+  estimate is borderline or the user is flagged, route to Tier 4. Never rely on
+  self-declared age alone. Hard-block accounts that fail 18+.
+
+Tier 4: ID verification (badge: "ID Verified", optional for users, and
+  required before payouts or high-trust features)
+- IdVerificationProvider interface with three adapters:
+  - Dojah (Nigeria: NIN, BVN-lite where lawful, selfie plus ID match)
+  - Smile ID (Nigeria and Africa: Smart Selfie, Enhanced KYC)
+  - Sumsub (international: access-token flow, applicant creation, webhook
+    HMAC verification, review results)
+  A VerificationRouter picks the provider by country, with a database-driven
+  rule and failover. Make Dojah vs Smile ID a configuration switch.
+- Store only what is needed: result, provider reference, document type,
+  country and expiry. Never store raw NIN, BVN or ID images unless a legal
+  requirement forces it. If stored, field-level encryption is mandatory.
+
+Cost control
+- Verification triggers are rules in the database, for example: Tier 2 offered
+  after profile completion and mandatory after N matches or messages; Tier 4
+  offered when the user wants the badge or after a risk flag. Include a cost
+  ledger table recording provider, check type and cost per check, with an
+  admin report of spend per 1,000 users.
+
+Fraud and trust
+- Risk score combining: device fingerprint, velocity, OTP failures, face
+  duplicate detection (Rekognition collections to detect the same face across
+  accounts), payment name mismatch, and chargeback history.
+- Moderation hooks: report user, block, shadow-ban, and a manual review queue
+  for borderline verification results.
+
+═══ COMPLIANCE AND SECURITY (non-negotiable) ═══
+- NDPA 2023 and NDPR: lawful basis, explicit consent screens for biometrics
+  and ID data, a data retention schedule, a deletion and erasure workflow,
+  an audit_log for every access to sensitive data, and cross-border transfer
+  notes. Produce a short DPIA outline for the biometric processing.
+- PCI scope minimisation: never touch raw card data. Use hosted checkout or
+  tokenised flows only.
+- Secrets in a secrets manager, AES-256-GCM field encryption for sensitive
+  columns, helmet, CORS allowlist, rate limiting, input validation (zod or
+  class-validator), and no PII in logs.
+- Role-based admin access with an immutable audit trail.
+
+═══ PHASES (deliver one at a time and wait for my "next") ═══
+Phase 1: Prisma schema and migrations for all tables above, plus seed data.
+Phase 2: PricingModule, computeStorePrice with Jest tests, admin endpoints.
+Phase 3: PaymentProvider interface, ProviderRouter, circuit breaker, Paystack
+  adapter (checkout, verify, webhooks, subscriptions, dunning, refunds).
+Phase 4: Flutterwave adapter plus failover tests.
+Phase 5: RevenueCat integration: webhook handler, reconciliation job, and
+  EntitlementService with the consumable credit ledger.
+Phase 6: Tier 1 OTP (Termii, WhatsApp, rate limits, fallback chain).
+Phase 7: Tier 2 and 3: Rekognition liveness, CompareFaces, age estimate, S3
+  lifecycle, and the React Native integration.
+Phase 8: Tier 4: Dojah, Smile ID and Sumsub adapters, VerificationRouter, and
+  the cost ledger.
+Phase 9: Paddle and Stripe adapters behind feature flags, with a migration
+  plan for moving international subscribers off Flutterwave without losing
+  entitlements.
+Phase 10: React Native and Next.js UI for purchase, restore, verification
+  flows and badges; fraud scoring; admin dashboard; observability.
+Phase 11: Test suite (unit, integration with webhook fixtures, load test
+  notes), Docker Compose, Coolify deployment, and a go-live checklist for App
+  Store and Play review, provider dashboard configuration and legal sign-offs.
+
+OUTPUT FORMAT FOR EACH PHASE
+1) File tree. 2) Every file in full. 3) Commands to run and test.
+4) A list of dashboard settings I must configure at each provider.
+5) A list of assumptions and policy points I must verify.

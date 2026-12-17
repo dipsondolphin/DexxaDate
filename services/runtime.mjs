@@ -23,7 +23,8 @@ export function serve(port,handler,{sessionAuthority=false,accountProxy=false,re
   res.setHeader('Content-Type','application/json');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');
   try{
    const url=new URL(req.url,'http://local');if(url.pathname==='/health'){res.end(JSON.stringify({status:'ok',service:process.env.SERVICE}));return;}
-   const token=req.headers.authorization?.replace(/^Bearer /,'');
+   const providerAuthorization=accountProxy&&process.env.PLATFORM_ENABLED==='true'&&req.method==='POST'&&url.pathname==='/api/platform/billing/webhooks/revenuecat';
+   const token=providerAuthorization?undefined:req.headers.authorization?.replace(/^Bearer /,'');
    const claims=token?verify(token):null;
    const internalCheck=sessionAuthority&&['/internal/session','/internal/privacy-session'].includes(url.pathname)&&claims?.scope==='session-check'&&claims?.sub==='session-validator';
    const billingWorker=(url.pathname==='/internal/billing/run'&&claims?.scope==='billing-worker'&&claims?.sub==='billing-worker')||(sessionAuthority&&url.pathname.startsWith('/internal/billing/')&&['billing-proof','billing-customer'].includes(claims?.scope)&&claims?.sub==='membership-service');

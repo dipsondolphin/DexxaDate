@@ -1,0 +1,111 @@
+{
+  "checkedAt": "2026-12-06T10:34:22.756Z",
+  "scope": "Fictional QA account; read-only APIs plus test-session login/logout; no identity bypass or financial changes",
+  "results": [
+    {
+      "name": "core QA sign-in",
+      "passed": true
+    },
+    {
+      "name": "authenticated profile",
+      "passed": true
+    },
+    {
+      "name": "authenticated media gallery",
+      "passed": true
+    },
+    {
+      "name": "authenticated connections",
+      "passed": true
+    },
+    {
+      "name": "authenticated inbox",
+      "passed": true
+    },
+    {
+      "name": "authenticated membership",
+      "passed": true
+    },
+    {
+      "name": "authenticated referral wallet",
+      "passed": true
+    },
+    {
+      "name": "authenticated notification preferences",
+      "passed": true
+    },
+    {
+      "name": "authenticated session list",
+      "passed": true
+    },
+    {
+      "name": "authenticated MFA status",
+      "passed": true
+    },
+    {
+      "name": "authenticated email status",
+      "passed": true
+    },
+    {
+      "name": "ordinary member denied core staff access",
+      "passed": true
+    },
+    {
+      "name": "portal sign-in through existing account authority",
+      "passed": true
+    },
+    {
+      "name": "portal session is Secure/HttpOnly/SameSite",
+      "passed": true
+    },
+    {
+      "name": "portal profile bridge",
+      "passed": true
+    },
+    {
+      "name": "portal contact verification",
+      "passed": true
+    },
+    {
+      "name": "portal verification status",
+      "passed": true
+    },
+    {
+      "name": "portal billing authority",
+      "passed": true
+    },
+    {
+      "name": "portal billing catalogue",
+      "passed": true
+    },
+    {
+      "name": "portal staff restriction",
+      "passed": true
+    },
+    {
+      "name": "portal internal-route restriction",
+      "passed": true
+    },
+    {
+      "name": "portal logout",
+      "passed": true
+    },
+    {
+      "name": "portal logout revokes upstream session",
+      "passed": true
+    },
+    {
+      "name": "32 authenticated reads at four concurrent clients",
+      "passed": true
+    },
+    {
+      "name": "core logout",
+      "passed": true
+    },
+    {
+      "name": "revoked core session denied",
+      "passed": true
+    }
+  ],
+  "pending": []
+}

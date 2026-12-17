@@ -1,0 +1,90 @@
+name: Verify project source
+
+# Manual to avoid silently starting paid/provider/device acceptance or deployments.
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install media tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run build:core
+      - name: Isolated core regression
+        run: node --test --test-concurrency=1 tests/*.test.mjs
+        env:
+          FFMPEG_PATH: /usr/bin/ffmpeg
+          FFPROBE_PATH: /usr/bin/ffprobe
+      - name: Seven-store fictional restore
+        run: node scripts/restore-drill.mjs --fixture
+      - name: Source handoff links and evidence consistency
+        run: node scripts/verify-handoff.mjs
+
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Private disposable PostgreSQL/Redis integration stack
+        run: docker compose -f compose.platform-test.yaml up --build --abort-on-container-exit --exit-code-from test
+      - name: Remove only the disposable test stack
+        if: always()
+        run: docker compose -f compose.platform-test.yaml down
+      - name: Private configuration tests
+        run: python3 -m unittest discover -s ops/platform -p test_prepare.py -v
+
+  portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web-next
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: node --test scripts/body.test.mjs
+      - run: node scripts/smoke.mjs
+
+  native-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

@@ -1,0 +1,165 @@
+name: dexxadate-platform-preview
+x-logs: &logs
+  driver: json-file
+  options: {max-size: "5m", max-file: "2"}
+services:
+  platform-db:
+    image: ${PLATFORM_POSTGRES_IMAGE:-postgres:17-alpine}
+    environment:
+      POSTGRES_USER: solace_platform
+      POSTGRES_DB: solace_platform
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    secrets: [postgres_password]
+    volumes: [platform-db:/var/lib/postgresql/data]
+    tmpfs: [/tmp, /var/run/postgresql]
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=40, -c, log_statement=none, -c, log_min_error_statement=panic]
+    networks: [private]
+    mem_limit: 512m
+    pids_limit: 128
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: *logs
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  platform-redis:
+    image: ${PLATFORM_REDIS_IMAGE:-redis:7.4-alpine}
+    secrets: [redis_config]
+    command: [redis-server, /run/secrets/redis_config]
+    volumes: [platform-redis:/data]
+    networks: [private]
+    mem_limit: 256m
+    pids_limit: 64
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: *logs
+    healthcheck:
+      # A protected endpoint responds NOAUTH. This check intentionally sends no secret in argv.
+      test: [CMD-SHELL, 'redis-cli PING 2>&1 | grep -q NOAUTH']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  platform-migrate:
+    image: dexxadate-platform-migrate:${PLATFORM_RELEASE:?Set PLATFORM_RELEASE}
+    build:
+      context: ./platform
+      target: migrate
+      args: {NODE_IMAGE: "${PLATFORM_NODE_IMAGE:-node:24-bookworm-slim}"}
+    environment: {PLATFORM_ENV_FILE: /run/secrets/platform_env}
+    secrets: [platform_env]
+    networks: [private]
+    mem_limit: 512m
+    pids_limit: 128
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logs
+    depends_on:
+      platform-db: {condition: service_healthy}
+  platform:
+    image: dexxadate-platform:${PLATFORM_RELEASE:?Set PLATFORM_RELEASE}
+    build:
+      context: ./platform
+      target: runtime
+      args: {NODE_IMAGE: "${PLATFORM_NODE_IMAGE:-node:24-bookworm-slim}"}
+    environment:
+      PLATFORM_ENV_FILE: /run/secrets/platform_env
+      NODE_OPTIONS: --max-old-space-size=384
+    secrets: [platform_env]
+    networks:
+      private: {aliases: [platform-api]}
+      egress:
+      core-services:
+    mem_limit: 512m
+    pids_limit: 128
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      platform-migrate: {condition: service_completed_successfully}
+      platform-redis: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4202/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+  portal:
+    image: dexxadate-portal:${PLATFORM_RELEASE:?Set PLATFORM_RELEASE}
+    build:
+      context: ./web-next
+      args:
+        NODE_IMAGE: ${PLATFORM_NODE_IMAGE:-node:24-bookworm-slim}
+        NEXT_PUBLIC_LIVENESS_IDENTITY_POOL_ID: ${NEXT_PUBLIC_LIVENESS_IDENTITY_POOL_ID:-}
+    secrets: [portal_env]
+    networks:
+      private: {ipv4_address: "${PLATFORM_PORTAL_PRIVATE_IP:-172.31.249.10}"}
+      front:
+      core-services:
+    mem_limit: 384m
+    pids_limit: 128
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      platform: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4203/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  platform-edge:
+    image: dexxadate-platform-edge:${PLATFORM_RELEASE:?Set PLATFORM_RELEASE}
+    build:
+      context: ./ops/platform
+      dockerfile: Dockerfile.edge
+      args: {CADDY_IMAGE: "${PLATFORM_CADDY_IMAGE:-caddy:2.11.9-alpine}"}
+    environment: {PLATFORM_LAN_HOST: "${PLATFORM_LAN_HOST:?Set PLATFORM_LAN_HOST}"}
+    ports: ["${PLATFORM_LAN_HOST}:8444:8444"]
+    volumes: [platform-tls-data:/data, platform-tls-config:/config]
+    networks: [front, egress]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    pids_limit: 64
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      portal: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /usr/local/bin/check-preview-edge]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+secrets:
+  postgres_password: {file: "${PLATFORM_CONFIG_DIR:?Set PLATFORM_CONFIG_DIR}/postgres-password"}
+  redis_config: {file: "${PLATFORM_CONFIG_DIR:?Set PLATFORM_CONFIG_DIR}/redis.conf"}
+  platform_env: {file: "${PLATFORM_CONFIG_DIR:?Set PLATFORM_CONFIG_DIR}/platform.env"}
+  portal_env: {file: "${PLATFORM_CONFIG_DIR:?Set PLATFORM_CONFIG_DIR}/portal.env"}
+volumes:
+  platform-db:
+  platform-redis:
+  platform-tls-data:
+  platform-tls-config:
+networks:
+  private:
+    internal: true
+    ipam:
+      config: [{subnet: "${PLATFORM_PRIVATE_SUBNET:-172.31.249.0/24}"}]
+  front: {internal: true}
+  egress:
+  core-services:
+    external: true
+    name: ${CORE_SERVICES_NETWORK:-solace-lan_services}

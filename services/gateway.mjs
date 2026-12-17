@@ -1,10 +1,12 @@
 import {deviceCookieResponse,forwardDeviceCookie} from './device-cookie.mjs';
+import {platformGateway,platformMemberAccess,platformVisible} from './platform-gateway.mjs';
 import {countryHintPath,networkContext} from './network-context.mjs';
 import {discoveryFilters} from './saved-searches.mjs';
 import{serve,json,binary,actor,sign,streamResult}from'./runtime.mjs';import{Readable}from'node:stream';import{DomainError}from'./domain.mjs';
 const origins={hospitality:process.env.HOSPITALITY_URL||'http://127.0.0.1:4107',global:process.env.GLOBAL_URL||'http://127.0.0.1:4106',membership:process.env.MEMBERSHIP_URL||'http://127.0.0.1:4105',referrals:process.env.REFERRAL_URL||'http://127.0.0.1:4104',auth:process.env.AUTH_URL||'http://127.0.0.1:4101',relationships:process.env.RELATIONSHIP_URL||'http://127.0.0.1:4102',profiles:process.env.PROFILE_URL||'http://127.0.0.1:4103'};
 const network=networkContext({sign});
 serve(Number(process.env.PORT||4100),async(req,url)=>{
+ if(url.pathname.startsWith('/api/platform/'))return platformGateway(req,url);
  const route=url.pathname.match(/^\/api\/(auth|relationships|profiles|referrals|membership|global|hospitality)(\/.*)?$/);
  if(!route)throw new DomainError(404,'Not found');
  const billingWebhook=route[1]==='membership'&&/^\/billing\/webhooks\/(stripe|paystack|flutterwave)$/.test(route[2]||'')&&req.method==='POST';
@@ -12,6 +14,7 @@ serve(Number(process.env.PORT||4100),async(req,url)=>{
  const pathname=route[1]==='profiles'?'/profiles'+(route[2]||''):(route[2]||'/');
  if(req.headers.authorization&&actor(req).scope)throw new DomainError(403,'Service identities cannot use the public gateway');
  if(pathname.includes('/internal/'))throw new DomainError(404,'Not found');
+ if(route[1]==='relationships'&&!/^\/(staff|support|safety)(\/|$)/.test(pathname)||route[1]==='profiles'&&['/profiles','/profiles/discovery'].includes(pathname))await platformMemberAccess(req);
  if(url.pathname===countryHintPath&&req.method==='GET')return{country:network.countryHint(req)};
  const chatPhotoUpload=route[1]==='relationships'&&/^\/connections\/[^/]+\/photos$/.test(pathname)&&req.method==='POST';
  const chatPhotoContent=route[1]==='relationships'&&/^\/(staff\/)?conversation-photos\/[a-f0-9-]{36}\/content$/.test(pathname)&&req.method==='GET';
@@ -44,6 +47,8 @@ serve(Number(process.env.PORT||4100),async(req,url)=>{
    let exclusions;
    try{const safety=await fetch(origins.relationships+'/internal/exclusions',{headers,signal:AbortSignal.timeout(1500)});if(!safety.ok)throw new Error();exclusions=await safety.json();}catch{throw new DomainError(503,'Member discovery is unavailable while safety controls cannot be checked');}
    let visible=(paged?value.items:value).filter(profile=>!exclusions.includes(profile.id));
+   const trustVisible=new Set(await platformVisible(req,visible.map(profile=>profile.id)));
+   visible=visible.filter(profile=>trustVisible.has(profile.id));
    try{
     const serviceHeaders={'Content-Type':'application/json',Authorization:'Bearer '+sign({sub:'gateway-service',scope:'gateway',account:current.sub})};
     const entitlementResponse=await fetch(origins.membership+'/internal/entitlements',{headers:serviceHeaders,signal:AbortSignal.timeout(1000)});if(!entitlementResponse.ok)throw new Error();

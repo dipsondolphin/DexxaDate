@@ -27,3 +27,10 @@ test('billing adapters pin provider endpoints and preserve server-owned amounts,
  for(const provider of ['stripe','paystack','flutterwave'])await adapters.create({...order,provider},'fictional@example.test');assert.equal(calls[0].options.body.get('line_items[0][price_data][unit_amount]'),'999');assert.equal(JSON.parse(calls[1].options.body).amount,999);assert.equal(JSON.parse(calls[2].options.body).amount,'9.99');assert.ok(calls.every(c=>c.options.redirect==='error'));assert.equal(calls[0].options.headers['Idempotency-Key'],'solace-checkout-'+order.id);
  assert.equal(calls[0].options.body.get('managed_payments[enabled]'),'false');
 });
+
+test('Flutterwave sandbox checkout links require test mode', () => {
+ const url = 'https://checkout-v2.dev-flutterwave.com/pay/example';
+ assert.equal(safeCheckoutUrl('flutterwave', url, 'test'), url);
+ assert.throws(() => safeCheckoutUrl('flutterwave', url, 'live'));
+ assert.throws(() => safeCheckoutUrl('flutterwave', url));
+});

@@ -1,0 +1,37 @@
+import importlib.util, json, os, pathlib, stat, tempfile, unittest
+spec=importlib.util.spec_from_file_location('prepare',pathlib.Path(__file__).with_name('prepare.py'))
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+class PrepareTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=pathlib.Path(self.temp.name);self.core=self.root/'core.env';self.core.write_text('TOKEN_SECRET='+('a'*96)+'\n');self.config=self.root/'config'
+    def tearDown(self):
+        for file in self.root.rglob('*'):
+            if file.is_file() and not file.is_symlink():os.chmod(file,0o600)
+        self.temp.cleanup()
+    def prepare(self,**args):
+        return module.prepare(self.config,self.core,args.get('host','192.168.100.68'),args.get('release','a'*12))
+    def test_fresh_config_separates_secrets_and_keeps_every_provider_disabled(self):
+        result=self.prepare();self.assertFalse(result['reusedSecrets'])
+        platform=module.parse_env(self.config/'platform.env');portal=module.parse_env(self.config/'portal.env')
+        for key in ['STRIPE_ENABLED','PADDLE_ENABLED','PHOTO_VERIFICATION_ENABLED','ID_VERIFICATION_ENABLED','REVENUECAT_ENABLED']:self.assertEqual(platform[key],'false')
+        self.assertEqual(platform['TOKEN_SECRET'],'a'*96);self.assertNotIn('TOKEN_SECRET',portal)
+        self.assertNotIn('DATABASE_URL',portal);self.assertEqual(len(platform['PLATFORM_BACKUP_KEY']),64)
+        self.assertNotEqual(platform['BILLING_ENCRYPTION_KEY'],platform['PLATFORM_BACKUP_KEY'])
+        if os.name!='nt':self.assertEqual(stat.S_IMODE(self.config.stat().st_mode),0o700)
+    def test_repeated_release_does_not_rotate_keys(self):
+        self.prepare();before=(self.config/'platform.env').read_bytes();result=self.prepare(release='b'*12)
+        self.assertTrue(result['reusedSecrets']);self.assertEqual(before,(self.config/'platform.env').read_bytes())
+        self.assertEqual(module.parse_env(self.config/'compose.env')['PLATFORM_RELEASE'],'b'*12)
+    def test_partial_config_and_address_changes_fail_without_replacing_keys(self):
+        self.prepare();before=(self.config/'platform.env').read_bytes()
+        with self.assertRaises(ValueError):self.prepare(host='192.168.100.69')
+        self.assertEqual(before,(self.config/'platform.env').read_bytes());os.chmod(self.config/'portal.env',0o600);(self.config/'portal.env').unlink()
+        with self.assertRaises(ValueError):self.prepare()
+    def test_public_address_and_weak_account_key_are_rejected(self):
+        with self.assertRaises(ValueError):self.prepare(host='8.8.8.8')
+        self.core.write_text('TOKEN_SECRET=short\n')
+        with self.assertRaises(ValueError):self.prepare()
+    def test_changed_account_signing_key_is_not_silently_applied(self):
+        self.prepare();self.core.write_text('TOKEN_SECRET='+('b'*96)+'\n')
+        with self.assertRaises(ValueError):self.prepare()
+if __name__=='__main__':unittest.main()

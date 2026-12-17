@@ -1,0 +1,90 @@
+{
+  "check": "configuration_only",
+  "release": "core",
+  "stage": "sandbox",
+  "ok": false,
+  "wiring": {
+    "state": "not_checked",
+    "issues": []
+  },
+  "providers": [
+    {
+      "id": "stripe",
+      "state": "incomplete",
+      "issues": [
+        "BILLING_PUBLIC_URL",
+        "BILLING_COUNTRIES",
+        "STRIPE_BILLING_WEBHOOK_SECRET"
+      ],
+      "required": true
+    },
+    {
+      "id": "paystack",
+      "state": "incomplete",
+      "issues": [
+        "BILLING_PUBLIC_URL",
+        "BILLING_COUNTRIES",
+        "PAYSTACK_BILLING_SECRET_KEY",
+        "PAYSTACK_BILLING_WEBHOOK_SECRET"
+      ],
+      "required": true
+    },
+    {
+      "id": "flutterwave",
+      "state": "incomplete",
+      "issues": [
+        "BILLING_PUBLIC_URL",
+        "BILLING_COUNTRIES",
+        "FLUTTERWAVE_BILLING_WEBHOOK_HASH"
+      ],
+      "required": true
+    },
+    {
+      "id": "stripe-identity",
+      "state": "incomplete",
+      "issues": [
+        "IDENTITY_PUBLIC_URL",
+        "IDENTITY_COUNTRIES",
+        "STRIPE_IDENTITY_SECRET_KEY",
+        "STRIPE_IDENTITY_WEBHOOK_SECRET"
+      ],
+      "required": true
+    },
+    {
+      "id": "account-email",
+      "state": "incomplete",
+      "issues": [
+        "AUTH_PUBLIC_URL",
+        "AUTH_EMAIL_FROM",
+        "RESEND_API_KEY"
+      ],
+      "required": true
+    },
+    {
+      "id": "notification-email",
+      "state": "off",
+      "issues": [
+        "NOTIFICATION_EMAIL_MODE",
+        "NOTIFICATION_PUBLIC_URL",
+        "NOTIFICATION_EMAIL_FROM",
+        "RESEND_NOTIFICATION_KEY",
+        "NOTIFICATION_LIVE_ENABLED"
+      ],
+      "required": false
+    },
+    {
+      "id": "turn-relay",
+      "state": "off",
+      "issues": [
+        "CALLS_MODE",
+        "CALLS_PUBLIC_URL",
+        "CALLS_LIVE_ENABLED",
+        "CALLS_TURN_SECRET",
+        "CALLS_TURN_URLS",
+        "CALLS_TURN_SEPARATE_CONFIRMED",
+        "CALLS_TURN_VALIDATED"
+      ],
+      "required": false
+    }
+  ]
+}

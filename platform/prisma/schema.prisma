@@ -1,0 +1,15 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model PlatformFeature {
+  key     String  @id
+  enabled Boolean @default(false)
+
+  @@map("platform_features")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}

@@ -207,7 +207,7 @@ export function billingService(db,{config=billingConfig(),adapters=billingAdapte
    const action=p.match(/^\/billing\/orders\/([a-f0-9-]{36})\/(continue|refresh|close)$/);
    if(action&&req.method==='POST'){
     await json(req);const o=order(action[1],a.sub);
-    if(action[2]==='continue'){if(!view(o).canContinue||!config.providers[o.provider]?.ready||o.mode!==config.mode)throw new DomainError(409,'Checkout link is unavailable. Refresh its status');return{url:safeCheckoutUrl(o.provider,decrypt(o.launch_envelope,o.id))};}
+    if(action[2]==='continue'){if(!view(o).canContinue||!config.providers[o.provider]?.ready||o.mode!==config.mode)throw new DomainError(409,'Checkout link is unavailable. Refresh its status');return{url:safeCheckoutUrl(o.provider,decrypt(o.launch_envelope,o.id),config.mode)};}
     if(action[2]==='refresh'){tx(()=>enqueue(o,'verify',o.id));return view(o);}
     if(!['preparing','awaiting_payment'].includes(o.status))throw new DomainError(409,'This checkout cannot be closed');tx(()=>{db.prepare("UPDATE billing_orders SET status='closed',launch_envelope=NULL,version=version+1 WHERE id=?").run(o.id);if(o.provider==='stripe'&&o.provider_checkout)enqueue(o,'close',o.id);audit(a.sub,o.id,a.sub,'checkout.closed');});return{status:'closed'};
    }

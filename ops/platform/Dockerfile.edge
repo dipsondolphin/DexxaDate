@@ -1,0 +1,6 @@
+ARG CADDY_IMAGE=caddy:2.11.9-alpine
+FROM ${CADDY_IMAGE}
+RUN apk add --no-cache curl && chown -R 1000:1000 /data /config
+COPY --chmod=0444 Caddyfile /etc/caddy/Caddyfile
+COPY --chmod=0555 edge-health.sh /usr/local/bin/check-preview-edge
+USER 1000:1000

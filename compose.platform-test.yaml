@@ -1,0 +1,38 @@
+name: dexxadate-platform-tests
+services:
+  test-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: test_only
+      POSTGRES_PASSWORD: ephemeral_test_only
+      POSTGRES_DB: platform_test_only
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    tmpfs: [/var/lib/postgresql/data]
+    networks: [test-only]
+    healthcheck:
+      test: [CMD, pg_isready, -U, test_only, -d, platform_test_only]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  test-redis:
+    image: redis:7.4-alpine
+    command: [redis-server, --save, "", --appendonly, "no"]
+    networks: [test-only]
+    healthcheck:
+      test: [CMD, redis-cli, PING]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  test:
+    build: {context: ./platform, target: test}
+    environment:
+      PRICING_TEST_DATABASE_URL: postgresql://test_only:ephemeral_test_only@test-db:5432/platform_test_only
+      BILLING_REDIS_URL: redis://test-redis:6379/0
+      TRUST_TEST_REDIS_URL: redis://test-redis:6379/1
+    volumes: [./ops:/ops:ro]
+    networks: [test-only]
+    depends_on:
+      test-db: {condition: service_healthy}
+      test-redis: {condition: service_healthy}
+networks:
+  test-only: {internal: true}

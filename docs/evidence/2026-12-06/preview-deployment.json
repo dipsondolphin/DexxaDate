@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "release": "ffdf8e1e22cb",
+  "checkedAt": "2026-12-06T09:38:57Z",
+  "https": {
+    "passed": 11,
+    "anonymousRequests": 48,
+    "concurrency": 8,
+    "p50Ms": 21.69,
+    "p95Ms": 35.9,
+    "scope": "LAN anonymous preview; not authenticated capacity or provider acceptance"
+  },
+  "encryptedRestore": true,
+  "independentVerifiedHttpsHealth": 200
+}

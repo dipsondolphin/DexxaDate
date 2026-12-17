@@ -3,6 +3,7 @@
 import getpass
 import http.client
 import json
+import os
 import sys
 from datetime import datetime, timezone
 
@@ -13,12 +14,16 @@ def main():
     sender = input("Verified Resend sender email: ").strip()
     if sender.count("@") != 1 or any(c.isspace() for c in sender):
         sys.exit("Enter a verified sender email address.")
+    recipient = os.environ.get("DEXXADATE_TEST_RECEIVER", "").strip()
+    if not recipient:
+        recipient = input("Controlled test receiver email: ").strip()
+    if len(recipient) > 254 or recipient.count("@") != 1 or any(c.isspace() for c in recipient):
+        sys.exit("Enter a controlled receiver email address.")
     key = getpass.getpass("Resend sending key (hidden): ").strip()
     if not key or not key.isascii() or not key.isprintable():
         sys.exit("A sending key is required.")
 
     day = datetime.now(timezone.utc).date().isoformat()
-    recipient = "dipsondolphin@gmail.com"
     body = json.dumps({
         "from": sender,
         "to": [recipient],

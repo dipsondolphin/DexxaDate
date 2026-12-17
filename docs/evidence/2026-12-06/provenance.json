@@ -1,0 +1,26 @@
+{
+  "recordedAt": "2026-12-06",
+  "archivedAt": "2026-12-17",
+  "logs": [
+    {
+      "privateLogBasename": "cloud-readiness-core.log",
+      "sha256": "8f1a4950702a0ef6f1b7cbd9ebd2dfdb3c9c536526f16c6c99d588ee465c8702",
+      "rawLogCommitted": false
+    },
+    {
+      "privateLogBasename": "cloud-readiness-platform.log",
+      "sha256": "bdcbad6beb390a12fe7f9c89597df35d11b3ca58574ba050174ad1f937f8bddf",
+      "rawLogCommitted": false
+    },
+    {
+      "privateLogBasename": "cloud-readiness-build.log",
+      "sha256": "7e41a279aff593f77b27c5c24a7a380cbb0743c6d55db9689e7027772683d064",
+      "rawLogCommitted": false
+    },
+    {
+      "privateLogBasename": "phase11-acceptance.log",
+      "sha256": "42a38f3006c9fc3ca2c871eaeb51fa18f7054721fa082ef8a6e15ee87dea7a17",
+      "rawLogCommitted": false
+    }
+  ]
+}

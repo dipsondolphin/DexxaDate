@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-06",
+  "coreTests": 169,
+  "platformTests": 120,
+  "backupTests": 5,
+  "configurationTests": 5,
+  "webBodyTests": 2,
+  "legacyRestoreStores": 7,
+  "coreLanChecks": 7,
+  "previewLanChecks": 11,
+  "authenticatedLanChecks": 26,
+  "coreBuild": "passed",
+  "portalSmoke": "passed",
+  "productionVulnerabilities": 0,
+  "coreBatchExit": 2,
+  "publicLaunchReady": false,
+  "missingBatchInputs": [
+    "restored QA erasure evidence",
+    "public staging",
+    "sandbox provider configuration"
+  ],
+  "cloudTarget": "awaiting IP/SSH user/domain",
+  "report": "docs/CLOUD-READINESS-2026-12-06.md"
+}

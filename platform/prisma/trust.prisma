@@ -1,0 +1,433 @@
+enum VerificationTier {
+  CONTACT
+  PHOTO
+  AGE
+  IDENTITY
+}
+
+enum VerificationCheckType {
+  EMAIL_LINK
+  PHONE_OTP
+  PHOTO_LIVENESS
+  PHOTO_MATCH
+  AGE_ESTIMATE
+  ID_DOCUMENT
+}
+
+enum VerificationVendor {
+  EMAIL
+  TERMII
+  WHATSAPP_CLOUD
+  REKOGNITION
+  DOJAH
+  SMILE_ID
+  SUMSUB
+}
+
+enum VerificationTrigger {
+  SIGNUP
+  PROFILE_COMPLETE
+  MATCH_COUNT
+  MESSAGE_COUNT
+  BADGE_REQUEST
+  PAYOUT_REQUEST
+  RISK_FLAG
+}
+
+enum TrustOutcome {
+  PENDING
+  IN_PROGRESS
+  PASSED
+  FAILED
+  NEEDS_REVIEW
+  EXPIRED
+  REVOKED
+}
+
+enum TrustScoreBand {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ContactChannel {
+  EMAIL
+  WHATSAPP
+  SMS
+  VOICE
+}
+
+enum ConsentPurpose {
+  BIOMETRIC_VERIFICATION
+  ID_VERIFICATION
+  RETAIN_LIVENESS
+  FACE_DEDUPLICATION
+}
+
+enum RiskSignalKind {
+  DEVICE_REUSE
+  VELOCITY
+  OTP_FAILURE
+  DUPLICATE_FACE
+  PAYMENT_NAME_MISMATCH
+  CHARGEBACK
+}
+
+enum TrustCaseKind {
+  MEMBER_REPORT
+  VERIFICATION_REVIEW
+  RISK_REVIEW
+}
+
+enum TrustCaseStatus {
+  OPEN
+  ASSIGNED
+  CLOSED
+}
+
+enum TrustStaffRole {
+  SUPPORT
+  TRUST_REVIEWER
+  FINANCE_ADMIN
+  PRIVACY_ADMIN
+  GLOBAL_ADMIN
+}
+
+enum TrustResourceKind {
+  LIVENESS_OBJECT
+  FACE_COLLECTION_ENTRY
+}
+
+enum TrustErasureState {
+  REQUESTED
+  REVIEWED
+  IN_PROGRESS
+  COMPLETED
+  DENIED
+}
+
+// IDs are supplied by the existing account service.
+model MemberVerification {
+  environment BillingEnvironment @default(SANDBOX)
+  memberId  String           @map("member_id") @db.Uuid
+  tier      VerificationTier
+  outcome   TrustOutcome     @default(PENDING)
+  version   Int              @default(0)
+  decidedAt DateTime?        @map("decided_at") @db.Timestamptz(3)
+  expiresAt DateTime?        @map("expires_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([memberId, tier])
+  @@map("member_verification")
+}
+
+model VerificationRoutingRule {
+  id        String                @id @default(uuid()) @db.Uuid
+  country   String                @db.Char(2)
+  checkType VerificationCheckType @map("check_type")
+  priority  Int
+  provider  VerificationVendor
+  enabled   Boolean               @default(false)
+
+  @@unique([country, checkType, priority])
+  @@unique([country, checkType, provider])
+  @@map("verification_routing_rules")
+}
+
+model VerificationTriggerRule {
+  id        String              @id @default(uuid()) @db.Uuid
+  trigger   VerificationTrigger
+  tier      VerificationTier
+  threshold Int?
+  required  Boolean
+  enabled   Boolean             @default(false)
+
+  @@unique([trigger, tier])
+  @@map("verification_trigger_rules")
+}
+
+model VerificationThreshold {
+  policyKey    String  @id @map("policy_key") @db.VarChar(64)
+  thresholdBps Int     @map("threshold_bps")
+  enabled      Boolean @default(false)
+
+  @@map("verification_thresholds")
+}
+
+// One durable operation per attempt, keyed before contacting a provider.
+model VerificationCheck {
+  environment BillingEnvironment @default(SANDBOX)
+  processingUntil DateTime? @map("processing_until") @db.Timestamptz(3)
+  processingToken String? @map("processing_token") @db.Uuid
+
+  profilePhotoIds String[] @default([]) @map("profile_photo_ids")
+  id                String                 @id @default(uuid()) @db.Uuid
+  requestKey        String                 @unique @map("request_key") @db.Uuid
+  memberId          String                 @map("member_id") @db.Uuid
+  tier              VerificationTier
+  checkType         VerificationCheckType  @map("check_type")
+  provider          VerificationVendor
+  providerReference String?                @map("provider_reference") @db.VarChar(255)
+  country           String?                @db.Char(2)
+  documentType      String?                @map("document_type") @db.VarChar(40)
+  scoreBand         TrustScoreBand?        @map("score_band")
+  outcome           TrustOutcome           @default(PENDING)
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  decidedAt         DateTime?              @map("decided_at") @db.Timestamptz(3)
+  expiresAt         DateTime?              @map("expires_at") @db.Timestamptz(3)
+  resources         VerificationResource[]
+  reviewCases       TrustReviewCase[]
+
+  @@unique([provider, providerReference])
+  @@index([memberId, tier, createdAt])
+  @@map("verification_checks")
+}
+
+// Opaque storage keys only. An expiring worker lease supports deletion retries.
+model VerificationResource {
+  id          String            @id @default(uuid()) @db.Uuid
+  checkId     String            @map("check_id") @db.Uuid
+  check       VerificationCheck @relation(fields: [checkId], references: [id], onDelete: Restrict)
+  kind        TrustResourceKind
+  resourceKey String            @map("resource_key") @db.VarChar(512)
+  purgeAfter  DateTime          @map("purge_after") @db.Timestamptz(3)
+  leaseUntil  DateTime?         @map("lease_until") @db.Timestamptz(3)
+  leaseToken  String?           @map("lease_token") @db.Uuid
+  deletedAt   DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  @@unique([kind, resourceKey])
+  @@index([deletedAt, purgeAfter])
+  @@map("verification_resources")
+}
+
+// No email, phone number, IP address, biometric template or OTP is stored here.
+// Destination and OTP digests use a keyed HMAC; each challenge uses a distinct ID.
+model ContactChallenge {
+  id            String             @id @default(uuid()) @db.Uuid
+  memberId      String             @map("member_id") @db.Uuid
+  channel       ContactChannel
+  provider      VerificationVendor
+  targetDigest  Bytes              @map("target_digest")
+  proofDigest   Bytes              @map("proof_digest")
+  keyVersion    String             @map("key_version") @db.VarChar(64)
+  attempts      Int                @default(0)
+  maxAttempts   Int                @map("max_attempts")
+  issuedAt      DateTime           @default(now()) @map("issued_at") @db.Timestamptz(3)
+  expiresAt     DateTime           @map("expires_at") @db.Timestamptz(3)
+  usedAt        DateTime?          @map("used_at") @db.Timestamptz(3)
+  invalidatedAt DateTime?          @map("invalidated_at") @db.Timestamptz(3)
+
+  @@index([memberId, issuedAt])
+  @@index([expiresAt])
+  @@map("contact_challenges")
+}
+
+model ConsentReceipt {
+  id            String         @id @default(uuid()) @db.Uuid
+  memberId      String         @map("member_id") @db.Uuid
+  purpose       ConsentPurpose
+  noticeVersion String         @map("notice_version") @db.VarChar(64)
+  grantedAt     DateTime       @default(now()) @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt   DateTime?      @map("withdrawn_at") @db.Timestamptz(3)
+
+  @@index([memberId, purpose])
+  @@map("consent_receipts")
+}
+
+model RetentionPolicy {
+  dataClass  String  @id @map("data_class") @db.VarChar(64)
+  ttlSeconds Int     @map("ttl_seconds")
+  basis      String  @db.VarChar(120)
+  enabled    Boolean @default(false)
+
+  @@map("retention_policies")
+}
+
+// No user-provided PII in audit entries. Target and actor are opaque UUIDs.
+model AccessAudit {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id") @db.Uuid
+  service    String?  @db.VarChar(64)
+  action     String   @db.VarChar(64)
+  targetType String   @map("target_type") @db.VarChar(64)
+  targetId   String   @map("target_id") @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([targetType, targetId, occurredAt])
+  @@index([requestId])
+  @@map("audit_log")
+}
+
+model StaffRoleAssignment {
+  id        String         @id @default(uuid()) @db.Uuid
+  memberId  String         @map("member_id") @db.Uuid
+  role      TrustStaffRole
+  grantedBy String         @map("granted_by") @db.Uuid
+  grantedAt DateTime       @default(now()) @map("granted_at") @db.Timestamptz(3)
+  revokedAt DateTime?      @map("revoked_at") @db.Timestamptz(3)
+
+  @@index([memberId, role])
+  @@map("staff_role_assignments")
+}
+
+model VerificationErasure {
+  id          String                       @id @default(uuid()) @db.Uuid
+  memberId    String                       @map("member_id") @db.Uuid
+  state       TrustErasureState            @default(REQUESTED)
+  requestedAt DateTime                     @default(now()) @map("requested_at") @db.Timestamptz(3)
+  reviewedBy  String?                      @map("reviewed_by") @db.Uuid
+  finishedAt  DateTime?                    @map("finished_at") @db.Timestamptz(3)
+  receipts    VerificationErasureReceipt[]
+
+  @@index([state, requestedAt])
+  @@map("verification_erasures")
+}
+
+model VerificationErasureReceipt {
+  erasureId   String              @map("erasure_id") @db.Uuid
+  erasure     VerificationErasure @relation(fields: [erasureId], references: [id], onDelete: Restrict)
+  scope       String              @db.VarChar(64)
+  completedAt DateTime            @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  @@id([erasureId, scope])
+  @@map("verification_erasure_receipts")
+}
+
+model TrustRiskSignal {
+  id            String         @id @default(uuid()) @db.Uuid
+  memberId      String         @map("member_id") @db.Uuid
+  kind          RiskSignalKind
+  deviceDigest  Bytes?         @map("device_digest")
+  sourceEventId String         @map("source_event_id") @db.Uuid
+  score         Int
+  policyVersion String         @map("policy_version") @db.VarChar(64)
+  observedAt    DateTime       @default(now()) @map("observed_at") @db.Timestamptz(3)
+  expiresAt     DateTime       @map("expires_at") @db.Timestamptz(3)
+
+  @@unique([memberId, kind, sourceEventId])
+  @@index([memberId, expiresAt])
+  @@index([deviceDigest, observedAt])
+  @@map("trust_risk_signals")
+}
+
+model TrustReviewCase {
+  id         String             @id @default(uuid()) @db.Uuid
+  kind       TrustCaseKind
+  memberId   String             @map("member_id") @db.Uuid
+  reporterId String?            @map("reporter_id") @db.Uuid
+  checkId    String?            @map("check_id") @db.Uuid
+  check      VerificationCheck? @relation(fields: [checkId], references: [id], onDelete: Restrict)
+  reasonCode String             @map("reason_code") @db.VarChar(64)
+  status     TrustCaseStatus    @default(OPEN)
+  assignedTo String?            @map("assigned_to") @db.Uuid
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt   DateTime?          @map("closed_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("trust_review_cases")
+}
+
+model MemberBlock {
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([blockerId, blockedId])
+  @@map("member_blocks")
+}
+
+model VisibilityRestriction {
+  id        String    @id @default(uuid()) @db.Uuid
+  memberId  String    @map("member_id") @db.Uuid
+  caseId    String    @map("case_id") @db.Uuid
+  createdBy String    @map("created_by") @db.Uuid
+  startsAt  DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime? @map("ends_at") @db.Timestamptz(3)
+  liftedAt  DateTime? @map("lifted_at") @db.Timestamptz(3)
+
+  @@index([memberId, startsAt])
+  @@map("visibility_restrictions")
+}
+
+// Member cohort and costs are anonymous operational aggregates after erasure.
+// Store contributions in minor currency units. Never aggregate different currencies.
+model VerificationCost {
+  environment BillingEnvironment @default(SANDBOX)
+  estimated Boolean @default(false)
+  id             String                @id @default(uuid()) @db.Uuid
+  checkId        String                @map("check_id") @db.Uuid
+  provider       VerificationVendor
+  checkType      VerificationCheckType @map("check_type")
+  costMinor      BigInt                @map("cost_minor")
+  currency       String                @db.Char(3)
+  billingLineKey String                @map("billing_line_key") @db.VarChar(128)
+  incurredAt     DateTime              @map("incurred_at") @db.Timestamptz(3)
+
+  @@unique([provider, billingLineKey])
+  @@index([incurredAt, currency])
+  @@map("verification_cost_ledger")
+}
+
+model VerificationReportingDay {
+  day         DateTime @id @db.Date
+  activeUsers Int      @map("active_users")
+
+  @@map("verification_reporting_days")
+}
+model MemberPhoneProof {
+  memberId String @id @map("member_id") @db.Uuid
+  targetDigest Bytes @unique @map("target_digest")
+  verifiedAt DateTime @default(now()) @map("verified_at") @db.Timestamptz(3)
+  @@map("member_phone_proofs")
+}
+model BlockedEmailDomain {
+  domain String @id @db.VarChar(253)
+  reason String @db.VarChar(100)
+  @@map("blocked_email_domains")
+}
+
+model VerificationUnitPrice {
+ id String @id @default(uuid()) @db.Uuid
+ provider VerificationVendor
+ checkType VerificationCheckType @map("check_type")
+ costMinor BigInt @map("cost_minor")
+ currency String @db.Char(3)
+ effectiveFrom DateTime @map("effective_from") @db.Timestamptz(3)
+ @@unique([provider,checkType,effectiveFrom])
+ @@map("verification_unit_prices")
+}
+model VerificationBudget {
+ environment BillingEnvironment @default(SANDBOX)
+ id String @id @default(uuid()) @db.Uuid
+ provider VerificationVendor
+ currency String @db.Char(3)
+ startsAt DateTime @map("starts_at") @db.Timestamptz(3)
+ endsAt DateTime @map("ends_at") @db.Timestamptz(3)
+ limitMinor BigInt @map("limit_minor")
+ @@unique([provider,currency,startsAt])
+ @@map("verification_budgets")
+}
+
+model TrustProviderWebhook {
+  id String @id @default(uuid()) @db.Uuid
+  provider VerificationVendor
+  digest String @unique @db.Char(64)
+  checkId String @map("check_id") @db.Uuid
+  evidence Json
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  attempts Int @default(0)
+  leaseUntil DateTime? @map("lease_until") @db.Timestamptz(3)
+  @@index([processedAt,receivedAt])
+  @@map("trust_provider_webhooks")
+}
+model IdentityDocumentProof {
+ digest Bytes @id
+ memberId String @map("member_id") @db.Uuid
+ country String @db.Char(2)
+ documentType String @map("document_type")
+ verifiedAt DateTime @default(now()) @map("verified_at") @db.Timestamptz(3)
+ @@index([memberId])
+ @@map("identity_document_proofs")
+}

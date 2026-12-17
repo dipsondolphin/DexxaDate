@@ -1,0 +1,478 @@
+enum PurchaseSource {
+  WEB_PAYSTACK
+  WEB_FLUTTERWAVE
+  APPLE
+  GOOGLE
+  PADDLE
+  STRIPE
+}
+
+enum SaleChannel {
+  WEB
+  IOS
+  ANDROID
+}
+
+enum BillingEnvironment {
+  SANDBOX
+  LIVE
+}
+
+enum ProductKind {
+  SUBSCRIPTION
+  CONSUMABLE
+}
+
+enum CreditKind {
+  BOOST
+  SUPER_LIKE
+  GIFT_ROSE
+  GIFT_DIAMOND
+}
+
+enum OrderStatus {
+  CREATED
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+  PARTIALLY_REFUNDED
+  REFUNDED
+  DISPUTED
+}
+
+enum AttemptState {
+  STARTED
+  READY
+  UNKNOWN
+  FAILED
+  SUCCEEDED
+  EXPIRED
+}
+
+enum EntitlementState {
+  PENDING
+  ACTIVE
+  GRACE
+  SUSPENDED
+  EXPIRED
+  REVOKED
+}
+
+enum BillingEventProvider {
+  PAYSTACK
+  FLUTTERWAVE
+  REVENUECAT
+  PADDLE
+  STRIPE
+}
+
+enum BillingJobState {
+  PENDING
+  RUNNING
+  RETRY
+  DONE
+  DEAD
+}
+
+model Product {
+  storeProducts StoreProduct[]
+  sku            String         @id @db.VarChar(64)
+  kind           ProductKind
+  units          Int            @default(1)
+  creditKind     CreditKind?    @map("credit_kind")
+  intervalMonths Int?           @map("interval_months")
+  prices         PriceCatalog[]
+  entitlements   Entitlement[]
+
+  @@map("products")
+}
+
+model PriceCatalog {
+  providerPlans  ProviderPlan[]
+  id             String         @id @default(uuid()) @db.Uuid
+  sku            String         @db.VarChar(64)
+  product        Product        @relation(fields: [sku], references: [sku], onDelete: Restrict)
+  channel        SaleChannel
+  country        String         @db.Char(2)
+  currency       String         @db.Char(3)
+  amountMinor    BigInt         @map("amount_minor")
+  storeProductId String?        @map("store_product_id")
+  effectiveFrom  DateTime       @map("effective_from") @db.Timestamptz(3)
+  effectiveTo    DateTime?      @map("effective_to") @db.Timestamptz(3)
+  orders         PaymentOrder[]
+
+  @@unique([sku, channel, country, currency, effectiveFrom])
+  @@map("price_catalog")
+}
+
+model ChannelFeeConfig {
+  id            String      @id @default(uuid()) @db.Uuid
+  channel       SaleChannel
+  country       String      @db.Char(2)
+  program       String
+  feeRate       Decimal     @map("fee_rate") @db.Decimal(10, 9)
+  effectiveFrom DateTime    @map("effective_from") @db.Timestamptz(3)
+
+  @@unique([channel, country, program, effectiveFrom])
+  @@map("channel_fee_config")
+}
+
+model StorePricePoint {
+  id            String      @id @default(uuid()) @db.Uuid
+  channel       SaleChannel
+  country       String      @db.Char(2)
+  currency      String      @db.Char(3)
+  amountMinor   BigInt      @map("amount_minor")
+  effectiveFrom DateTime    @map("effective_from") @db.Timestamptz(3)
+  effectiveTo   DateTime?   @map("effective_to") @db.Timestamptz(3)
+
+  @@unique([channel, country, currency, amountMinor, effectiveFrom])
+  @@map("store_price_points")
+}
+
+model SteeringAllowedCountry {
+  country         String      @db.Char(2)
+  channel         SaleChannel
+  approvedAt      DateTime    @map("approved_at") @db.Timestamptz(3)
+  policyReference String      @map("policy_reference")
+
+  @@id([country, channel])
+  @@map("steering_allowed_countries")
+}
+
+model PaymentRoute {
+  id       String         @id @default(uuid()) @db.Uuid
+  country  String         @db.Char(2)
+  currency String         @db.Char(3)
+  method   String
+  source   PurchaseSource
+  priority Int
+  enabled  Boolean        @default(false)
+
+  @@unique([country, currency, method, source])
+  @@unique([country, currency, method, priority])
+  @@map("payment_routes")
+}
+
+model PaymentOrder {
+  method        String              @default("card")
+  entitlementId String?             @map("entitlement_id") @db.Uuid
+  entitlement   Entitlement?        @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  planCode      String?             @map("plan_code")
+  emailCipher   Bytes?              @map("email_cipher")
+  id            String              @id @default(uuid()) @db.Uuid
+  memberId      String              @map("member_id") @db.Uuid
+  environment   BillingEnvironment
+  requestKey    String              @map("request_key")
+  priceId       String              @map("price_id") @db.Uuid
+  price         PriceCatalog        @relation(fields: [priceId], references: [id], onDelete: Restrict)
+  amountMinor   BigInt              @map("amount_minor")
+  currency      String              @db.Char(3)
+  status        OrderStatus         @default(CREATED)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  attempts      PaymentAttempt[]
+  adjustments   BillingAdjustment[]
+
+  @@unique([environment, memberId, requestKey])
+  @@index([memberId, environment, createdAt])
+  @@map("payment_orders")
+}
+
+model PaymentAttempt {
+  providerTransactionId String? @map("provider_transaction_id")
+  @@unique([environment,source,providerTransactionId])
+  checkoutCipher    Bytes?             @map("checkout_cipher")
+  id                String             @id @default(uuid()) @db.Uuid
+  orderId           String             @map("order_id") @db.Uuid
+  order             PaymentOrder       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  environment       BillingEnvironment
+  source            PurchaseSource
+  providerReference String?            @map("provider_reference")
+  idempotencyKey    String             @map("idempotency_key")
+  state             AttemptState       @default(STARTED)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([environment, source, providerReference])
+  @@unique([environment, source, idempotencyKey])
+  @@index([orderId])
+  @@map("payment_attempts")
+}
+
+model Entitlement {
+  orders                PaymentOrder[]
+  cycles                BillingCycle[]
+  reminders             BillingReminder[]
+  customerCode          String?               @map("customer_code")
+  authorizationId       String?               @unique @map("authorization_id") @db.Uuid
+  authorization         BillingAuthorization? @relation(fields: [authorizationId], references: [id], onDelete: Restrict)
+  id                    String                @id @default(uuid()) @db.Uuid
+  memberId              String                @map("member_id") @db.Uuid
+  sku                   String                @db.VarChar(64)
+  product               Product               @relation(fields: [sku], references: [sku], onDelete: Restrict)
+  environment           BillingEnvironment
+  source                PurchaseSource
+  subscriptionReference String?               @map("subscription_reference")
+  state                 EntitlementState      @default(PENDING)
+  periodStart           DateTime?             @map("period_start") @db.Timestamptz(3)
+  periodEnd             DateTime?             @map("period_end") @db.Timestamptz(3)
+  graceUntil            DateTime?             @map("grace_until") @db.Timestamptz(3)
+  autoRenews            Boolean               @default(false) @map("auto_renews")
+  lastProviderEventAt   DateTime?             @map("last_provider_event_at") @db.Timestamptz(3)
+  dunningAttempts       DunningAttempt[]
+
+  @@unique([environment, source, subscriptionReference])
+  @@index([memberId, environment, state])
+  @@map("entitlements")
+}
+
+model BillingAuthorization {
+  entitlement    Entitlement?
+  id             String             @id @default(uuid()) @db.Uuid
+  memberId       String             @map("member_id") @db.Uuid
+  environment    BillingEnvironment
+  source         PurchaseSource
+  encryptedToken Bytes              @map("encrypted_token")
+  keyVersion     String             @map("key_version")
+  consentedAt    DateTime           @map("consented_at") @db.Timestamptz(3)
+  revokedAt      DateTime?          @map("revoked_at") @db.Timestamptz(3)
+
+  @@index([memberId, environment, source])
+  @@map("billing_authorizations")
+}
+
+model VirtualAccount {
+  id              String             @id @default(uuid()) @db.Uuid
+  memberId        String             @map("member_id") @db.Uuid
+  environment     BillingEnvironment
+  source          PurchaseSource
+  providerRef     String             @map("provider_reference")
+  encryptedDetail Bytes              @map("encrypted_detail")
+  keyVersion      String             @map("key_version")
+  disabledAt      DateTime?          @map("disabled_at") @db.Timestamptz(3)
+
+  @@unique([environment, source, providerRef])
+  @@index([memberId, environment])
+  @@map("virtual_accounts")
+}
+
+enum AdjustmentKind {
+  REFUND
+  DISPUTE
+  CHARGEBACK
+}
+
+model BillingAdjustment {
+  nextCheckAt DateTime @default(now()) @map("next_check_at") @db.Timestamptz(3)
+  requestKey  String?            @map("request_key")
+  id          String             @id @default(uuid()) @db.Uuid
+  orderId     String             @map("order_id") @db.Uuid
+  order       PaymentOrder       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  environment BillingEnvironment
+  source      PurchaseSource
+  kind        AdjustmentKind
+  providerRef String             @map("provider_reference")
+  amountMinor BigInt             @map("amount_minor")
+  currency    String             @db.Char(3)
+  status      String
+  recordedAt  DateTime           @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  @@unique([environment, orderId, requestKey])
+  @@unique([environment, source, kind, providerRef])
+  @@index([orderId])
+  @@index([environment,nextCheckAt],map:"billing_adjustments_recovery_idx")
+  @@map("billing_adjustments")
+}
+
+model CreditLedger {
+  id          String             @id @default(uuid()) @db.Uuid
+  memberId    String             @map("member_id") @db.Uuid
+  environment BillingEnvironment
+  source      PurchaseSource?
+  creditKind  CreditKind         @map("credit_kind")
+  delta       BigInt
+  reason      String
+  effectKey   String             @map("effect_key")
+  recordedAt  DateTime           @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  @@unique([environment, memberId, creditKind, effectKey])
+  @@index([memberId, environment, creditKind, recordedAt])
+  @@map("credit_ledger")
+}
+
+model WebhookEvent {
+  id            String               @id @default(uuid()) @db.Uuid
+  environment   BillingEnvironment
+  provider      BillingEventProvider
+  eventId       String               @map("event_id")
+  eventType     String               @map("event_type")
+  payloadCipher Bytes                @map("payload_cipher")
+  keyVersion    String               @map("key_version")
+  verifiedAt    DateTime             @default(now()) @map("verified_at") @db.Timestamptz(3)
+  processedAt   DateTime?            @map("processed_at") @db.Timestamptz(3)
+  jobs          BillingOutbox[]
+  replays       WebhookReplay[]
+
+  @@unique([environment, provider, eventId])
+  @@map("webhook_events")
+}
+
+model WebhookReplay {
+  id          String       @id @default(uuid()) @db.Uuid
+  eventId     String       @map("event_id") @db.Uuid
+  event       WebhookEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  actorId     String       @map("actor_id") @db.Uuid
+  reason      String
+  requestKey  String       @unique @map("request_key")
+  requestedAt DateTime     @default(now()) @map("requested_at") @db.Timestamptz(3)
+
+  @@index([eventId])
+  @@map("webhook_replays")
+}
+
+model BillingOutbox {
+  id         String          @id @default(uuid()) @db.Uuid
+  jobKey     String          @unique @map("job_key")
+  jobType    String          @map("job_type")
+  eventId    String?         @map("event_id") @db.Uuid
+  event      WebhookEvent?   @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  state      BillingJobState @default(PENDING)
+  attempts   Int             @default(0)
+  dueAt      DateTime        @default(now()) @map("due_at") @db.Timestamptz(3)
+  leaseUntil DateTime?       @map("lease_until") @db.Timestamptz(3)
+  leaseToken String?         @map("lease_token") @db.Uuid
+
+  @@index([state, dueAt])
+  @@index([eventId])
+  @@map("billing_outbox")
+}
+
+model ReconciliationCursor {
+  environment BillingEnvironment
+  provider    BillingEventProvider
+  partition   String
+  cursor      String?
+  checkedAt   DateTime?            @map("checked_at") @db.Timestamptz(3)
+  nextCheckAt DateTime             @map("next_check_at") @db.Timestamptz(3)
+
+  @@id([environment, provider, partition])
+  @@map("reconciliation_cursors")
+}
+
+model DunningAttempt {
+  id              String          @id @default(uuid()) @db.Uuid
+  entitlementId   String          @map("entitlement_id") @db.Uuid
+  entitlement     Entitlement     @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  cycle           DateTime        @db.Timestamptz(3)
+  attempt         Int
+  dueAt           DateTime        @map("due_at") @db.Timestamptz(3)
+  state           BillingJobState @default(PENDING)
+  reminderEmailAt DateTime?       @map("reminder_email_at") @db.Timestamptz(3)
+  reminderPushAt  DateTime?       @map("reminder_push_at") @db.Timestamptz(3)
+
+  @@unique([entitlementId, cycle, attempt])
+  @@index([state, dueAt])
+  @@map("dunning_attempts")
+}
+
+model ProviderPlan {
+  priceId     String             @map("price_id") @db.Uuid
+  price       PriceCatalog       @relation(fields: [priceId], references: [id], onDelete: Restrict)
+  environment BillingEnvironment
+  source      PurchaseSource
+  planCode    String             @map("plan_code")
+
+  @@id([priceId, environment, source])
+  @@index([environment, source, planCode])
+  @@map("provider_plans")
+}
+
+model BillingCycle {
+  id            String             @id @default(uuid()) @db.Uuid
+  entitlementId String             @map("entitlement_id") @db.Uuid
+  entitlement   Entitlement        @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  environment   BillingEnvironment
+  invoiceCode   String             @map("invoice_code")
+  cycleStart    DateTime           @map("cycle_start") @db.Timestamptz(3)
+  cycleEnd      DateTime           @map("cycle_end") @db.Timestamptz(3)
+  paidReference String?            @map("paid_reference")
+  status        String
+  amountMinor   BigInt             @map("amount_minor")
+  currency      String             @db.Char(3)
+
+  @@unique([entitlementId, invoiceCode])
+  @@unique([entitlementId, cycleStart])
+  @@unique([environment, paidReference])
+  @@map("billing_cycles")
+}
+
+model BillingReminder {
+  attempts Int @default(0)
+  leaseUntil DateTime? @map("lease_until") @db.Timestamptz(3)
+  leaseToken String? @map("lease_token") @db.Uuid
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  providerReceipt String? @map("provider_receipt")
+
+  id            String      @id @default(uuid()) @db.Uuid
+  memberId      String      @map("member_id") @db.Uuid
+  entitlementId String      @map("entitlement_id") @db.Uuid
+  entitlement   Entitlement @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  dueAt         DateTime    @map("due_at") @db.Timestamptz(3)
+  channel       String
+  messageType   String      @map("message_type")
+  effectKey     String      @unique @map("effect_key")
+  deliveredAt   DateTime?   @map("delivered_at") @db.Timestamptz(3)
+
+  @@index([deliveredAt, dueAt])
+  @@map("billing_reminders")
+}
+
+model BillingPushDevice {
+ id String @id @default(uuid()) @db.Uuid
+ memberId String @map("member_id") @db.Uuid
+ environment BillingEnvironment
+ tokenHash String @map("token_hash") @db.Char(64)
+ tokenCipher Bytes @map("token_cipher")
+ consentedAt DateTime @default(now()) @map("consented_at") @db.Timestamptz(3)
+ revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+ @@unique([environment,tokenHash])
+ @@index([memberId,environment,revokedAt])
+ @@map("billing_push_devices")
+}
+model StoreProduct {
+  appId String @map("app_id")
+  environment BillingEnvironment
+  source PurchaseSource
+  productId String @map("product_id")
+  sku String @db.VarChar(64)
+  product Product @relation(fields:[sku],references:[sku],onDelete:Restrict)
+  @@id([appId,environment,source,productId])
+  @@map("store_products")
+}
+model StorePurchase {
+  id String @id @default(uuid()) @db.Uuid
+  appId String @map("app_id")
+  memberId String @map("member_id") @db.Uuid
+  environment BillingEnvironment
+  source PurchaseSource
+  transactionId String @map("transaction_id")
+  productId String @map("product_id")
+  sku String @db.VarChar(64)
+  state String
+  purchasedAt DateTime @map("purchased_at") @db.Timestamptz(3)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+  @@unique([environment,source,transactionId])
+  @@index([memberId,environment])
+  @@map("store_purchases")
+}
+model StoreCustomer {
+  memberId String @map("member_id") @db.Uuid
+  environment BillingEnvironment
+  lastSnapshotAt DateTime? @map("last_snapshot_at") @db.Timestamptz(3)
+  nextCheckAt DateTime @default(now()) @map("next_check_at") @db.Timestamptz(3)
+  @@id([memberId,environment])
+  @@index([nextCheckAt])
+  @@map("store_customers")
+}
