@@ -820,6 +820,8 @@ export class BillingEventsService {
       if (retry.state === "PENDING") {
         const acquired = await this.db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT id FROM entitlements WHERE id = ${ent.id}::uuid FOR UPDATE`;
+          const refreshed=await tx.entitlement.findUnique({where:{id:ent.id},include:{authorization:true}});
+          if(!refreshed?.autoRenews||refreshed.state!=='GRACE'||!refreshed.authorization||refreshed.authorization.revokedAt)return false;
           if (
             await tx.dunningAttempt.count({
               where: {

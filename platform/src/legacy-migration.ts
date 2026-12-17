@@ -28,9 +28,11 @@ export class LegacyMigration {
  async run(input:unknown,apply=false){
   const data=this.normalize(input),manifestHash=digest(data),points=data.credits.reduce((n,x)=>n+BigInt(x.amount),0n);
   return this.serial(async tx=>{
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended('financial-cutover',0))::text`;
    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('legacy-import',0))::text`;
    const prior=await tx.legacyMigrationReceipt.findUnique({where:{batchId:data.batchId}});
    if(prior){if(prior.manifestHash!==manifestHash)throw new ConflictException('Batch ID has different source content');return {...prior,points:String(prior.points),replayed:true,authorityChanged:false};}
+   if(apply&&(await tx.platformFeature.findUnique({where:{key:'legacy_financial_cutover'}}))?.enabled)throw new ConflictException('Bulk legacy import is closed after the authority switch');
    const owners=[...new Set([...data.memberships,...data.credits].map(x=>x.memberId))].sort();
    for(const member of owners){await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'platform-privacy:'+member},0))::text`;if(await tx.privacyErasureFence.findUnique({where:{memberId:member}}))throw new ConflictException('An account in this manifest was erased');}
    let addedMemberships=0,addedCredits=0;

@@ -5,6 +5,7 @@ import {Prisma} from '@prisma/client';
 import {Database} from './database';
 import {privacyQueries} from './privacy-projections';
 import {open as openBilling} from './billing-crypto';
+import {cleanupBinding} from './provider-cleanup';
 
 const hash=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex');
 const encode=(value:unknown)=>JSON.stringify(value,(_,v)=>typeof v==='bigint'?v.toString():v);
@@ -55,22 +56,27 @@ export class PlatformPrivacy implements OnModuleInit,OnModuleDestroy {
    return {summary:saved.summary,page:pages[page]??null};
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,timeout:30000});
  }
- async ready(member:string,tx:Prisma.TransactionClient=this.db){
+ async ready(member:string,tx:Prisma.TransactionClient=this.db,allowBillingCleanup=false){
   const unresolved=await tx.trustReviewCase.count({where:{OR:[{memberId:member},{reporterId:member}],status:{not:'CLOSED'}}});
   if(unresolved)return {service:'platform',ready:false,reason:'unresolved_safety_cases'};
-  const checks=await tx.verificationCheck.findMany({where:{memberId:member},select:{id:true,provider:true,providerReference:true,outcome:true,processingUntil:true}});
+  const checks=await tx.verificationCheck.findMany({where:{memberId:member},select:{id:true,checkType:true,environment:true,provider:true,providerReference:true,outcome:true,processingUntil:true,processingToken:true}});
   if(checks.some(c=>c.outcome==='IN_PROGRESS'||c.processingUntil&&c.processingUntil>new Date()))return {service:'platform',ready:false,reason:'platform_cleanup_pending'};
   // Identity vendors retain documents externally. Do not claim deletion without a
   // vendor cleanup contract and independently reviewed receipt.
-  if(checks.some(c=>c.provider!=='REKOGNITION'&&c.providerReference))return {service:'platform',ready:false,reason:'provider_cleanup_required'};
+  const external=checks.filter(c=>c.checkType==='ID_DOCUMENT'&&(c.providerReference||c.processingToken||['NEEDS_REVIEW','REVOKED'].includes(c.outcome)));
+  const confirmations=await tx.identityCleanupReceipt.findMany({where:{checkId:{in:external.map(c=>c.id)}}});
+  if(external.some(c=>!confirmations.some(r=>r.checkId===c.id&&r.binding===cleanupBinding(c))))return {service:'platform',ready:false,reason:'provider_cleanup_required'};
   const ids=checks.map(c=>c.id);
   const resources=await tx.verificationResource.count({where:{checkId:{in:ids},deletedAt:null}});
   if(resources){await tx.verificationResource.updateMany({where:{checkId:{in:ids},deletedAt:null},data:{purgeAfter:new Date()}});return {service:'platform',ready:false,reason:'platform_cleanup_pending'};}
-  const [recurring,tokens,virtual,attempts]=await Promise.all([
+  const [recurring,tokens,virtual,attempts,dunning,openOrders]=await Promise.all([
    tx.entitlement.count({where:{memberId:member,autoRenews:true}}),tx.billingAuthorization.count({where:{memberId:member,revokedAt:null}}),
    tx.virtualAccount.count({where:{memberId:member,disabledAt:null}}),tx.paymentAttempt.count({where:{order:{memberId:member},state:{in:['STARTED','READY','UNKNOWN']}}}),
+   tx.dunningAttempt.count({where:{entitlement:{memberId:member},state:{in:['RUNNING','RETRY']}}}),
+   tx.paymentOrder.count({where:{memberId:member,status:{in:['CREATED','PROCESSING']}}}),
   ]);
-  return {service:'platform',ready:!(recurring||tokens||virtual||attempts),...(recurring||tokens||virtual||attempts?{reason:'financial_reconciliation_required'}:{})};
+  const blocked=Boolean(virtual||attempts||dunning||openOrders||!allowBillingCleanup&&(recurring||tokens));
+  return {service:'platform',ready:!blocked,...(blocked?{reason:'financial_reconciliation_required'}:{})};
  }
  async erase(member:string,job:string){
   return this.db.$transaction(async tx=>{
@@ -89,6 +95,7 @@ export class PlatformPrivacy implements OnModuleInit,OnModuleDestroy {
    for(const model of ['memberVerification','contactChallenge','consentReceipt','trustRiskSignal','memberPhoneProof','identityDocumentProof','privacySnapshot','legacyMembershipGrant','storeCustomer','billingPushDevice'] as const)await (tx[model] as any).deleteMany({where:{memberId:member}});
    await tx.memberBlock.deleteMany({where:{OR:[{blockerId:member},{blockedId:member}]}});
    await tx.staffRoleAssignment.deleteMany({where:{memberId:member}});await tx.staffRoleAssignment.updateMany({where:{grantedBy:member},data:{grantedBy:anon}});
+   await tx.referralPointState.deleteMany({where:{memberId:member}});
    await tx.billingReminder.deleteMany({where:{memberId:member}});
    await tx.billingAuthorization.updateMany({where:{memberId:member},data:{memberId:anon,encryptedToken:Buffer.alloc(0),revokedAt:new Date()}});
    await tx.virtualAccount.updateMany({where:{memberId:member},data:{memberId:anon,encryptedDetail:Buffer.alloc(0),disabledAt:new Date()}});

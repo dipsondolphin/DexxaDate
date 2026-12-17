@@ -52,6 +52,7 @@ export interface PaymentProvider {
   handleWebhook(raw: Buffer, signature: string): ProviderWebhook;
   refund(input: RefundInput): Promise<{id: string; status: string}>;
   cancelSubscription(input: {code: string; emailToken?: string}): Promise<void>;
+  deactivateAuthorization?(code: string): Promise<void>;
   chargeAuthorization(input: Omit<CheckoutInput, 'method' | 'planCode'> & {authorizationCode: string}): Promise<VerifiedTransaction>;
 }
 export class ProviderError extends Error {

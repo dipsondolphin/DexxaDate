@@ -58,6 +58,8 @@ Public GitHub [verification passed all four jobs](https://github.com/dipsondolph
 
 ## Remaining work and sequence
 
+The staged data now has a [financial activation and rollback procedure](FINANCIAL-CUTOVER.md) with member-facing access and referral history, a durable referral delivery queue and external cleanup backed by provider state or reviewed evidence. Live activation requires the matching deployment and provider accounts.
+
 The subsequent [PostgreSQL privacy and staged import update](PLATFORM-PRIVACY-AND-MIGRATION.md) adds the seventh export/erasure participant, persisted requirement, encrypted snapshots, deletion fences, recovery overlay and atomic read-only-source membership/referral staging. Those implementation gaps are now covered. Real deployment/vendor cleanup and live authority cutover remain open; the sequence below describes those remaining activation/acceptance steps, not an absence of the new source.
 
 1. Continue authenticated member/staff integration and reconcile old/new account, membership, credit, badge and role state before switching authorities.

@@ -7,7 +7,7 @@ type Trust={canReview:boolean;environment:string;tiers:{tier:string;outcome:stri
 export function Portal(){
   const [tab,setTab]=useState('verification'),[trust,setTrust]=useState<Trust|null>(null),[login,setLogin]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
   const refresh=useCallback(async()=>{try{setTrust(await api('verification'));setLogin(false);}catch(e){if((e as any).status===401)setLogin(true);else setError((e as Error).message);}},[]);
-  useEffect(()=>{void refresh();},[refresh]);
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get('view')==='membership')setTab('membership');void refresh();},[refresh]);
   async function action(fn:()=>Promise<void>){if(busy)return;setBusy(true);setError('');setMessage('');try{await fn();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
   return <div className="shell"><aside><Link href="/" className="brand"><span>♡</span> DexxaDate</Link><p className="eyebrow">A MORE MEANINGFUL BEGINNING</p><nav>{[['verification','Your trust journey'],['membership','Your membership'],['admin','Trust workspace']].filter(([key])=>key!=='admin'||trust?.canReview).map(([key,label])=><button className={key===tab?'selected':''} onClick={()=>{setTab(key);setError('');}} key={key}>{label}<span>↗</span></button>)}</nav><p className="aside-note">Women lead.<br/>Connection follows.</p><button className="quiet" onClick={()=>void action(async()=>{await api('session/logout',{});setTrust(null);setLogin(true);})}>Sign out</button></aside>
   <main><header><span className="eyebrow">YOUR NEXT CHAPTER STARTS WITH YOU</span><span className="privacy">♧ Private & secure</span></header>

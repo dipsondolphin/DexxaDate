@@ -6,6 +6,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import {billingAuthority,blockOverlappingGrant} from './financial-cutover';
 import { BillingEnvironment, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -174,6 +175,7 @@ export class CheckoutService {
     if (!primary)
       throw new ServiceUnavailableException("No payment provider is available");
     const reservation = await this.serial(async (tx) => {
+      await billingAuthority(tx);
       const previous = await tx.paymentOrder.findUnique({
         where: { environment_memberId_requestKey: scope },
         include: orderDetails,
@@ -203,6 +205,7 @@ export class CheckoutService {
         );
       }
       if(subscription){
+        await blockOverlappingGrant(tx,memberId);
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${mode+':'+memberId},0))::text`;
         await tx.entitlement.updateMany({where:{memberId,environment:mode,state:'ACTIVE',autoRenews:false,periodEnd:{lte:now}},data:{state:'EXPIRED'}});
         if(await tx.entitlement.findFirst({where:{memberId,environment:mode,state:{in:['PENDING','ACTIVE','GRACE','SUSPENDED']}}}))

@@ -43,6 +43,7 @@ export function domainErasure(db,service,{beforeErase}={}){
     run('DELETE FROM notifications WHERE account=?',account);run('DELETE FROM staff_members WHERE account=?',account);
     run("UPDATE connections SET initiator=CASE WHEN initiator=? THEN ? ELSE initiator END,recipient=CASE WHEN recipient=? THEN ? ELSE recipient END,status='closed',paused=1,proposed_stage=NULL WHERE initiator=? OR recipient=?",account,anon,account,anon,account,account);break;
    case 'referrals':
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='referral_point_outbox'").get())run('DELETE FROM referral_point_outbox WHERE account=?',account);
     run('DELETE FROM referral_review_audit WHERE invited=? OR inviter=?',account,account);
     run('UPDATE referral_review_audit SET actor=? WHERE actor=?',anon,account);
     run('DELETE FROM referral_reviews WHERE invited=? OR inviter=?',account,account);

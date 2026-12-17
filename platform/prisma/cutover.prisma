@@ -1,0 +1,17 @@
+model ReferralPointState {
+ awardId String @id @map("award_id") @db.Uuid
+ memberId String @map("member_id") @db.Uuid
+ revision BigInt
+ held Boolean
+ @@index([memberId])
+ @@map("referral_point_states")
+}
+
+model IdentityCleanupReceipt {
+ checkId String @id @map("check_id") @db.Uuid
+ binding String @db.Char(64)
+ evidenceHash String @map("evidence_hash") @db.Char(64)
+ source String
+ confirmedAt DateTime @default(now()) @map("confirmed_at") @db.Timestamptz(3)
+ @@map("identity_cleanup_receipts")
+}

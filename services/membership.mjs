@@ -5,8 +5,10 @@ import{DatabaseSync}from'node:sqlite';import{randomUUID}from'node:crypto';
 import{serve,actor,json}from'./runtime.mjs';import{DomainError}from'./domain.mjs';import{catalog,planFor,quote,usageWindow}from'./membership-domain.mjs';
 import {estimateUsd} from './fx-domain.mjs';
 import {billingService} from './billing.mjs';
+import {cutoverMode,platformFinancial,financialCall,initializeFinancialMode} from './financial-cutover.mjs';
 import {savedSearches} from './saved-searches.mjs';
 const db=new DatabaseSync(process.env.DB_PATH||'membership.sqlite');
+await initializeFinancialMode(db);
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS memberships(account TEXT PRIMARY KEY,plan TEXT NOT NULL,status TEXT NOT NULL,expires_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS daily_usage(account TEXT NOT NULL,feature TEXT NOT NULL,day TEXT NOT NULL,reference TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(account,feature,day,reference));
@@ -14,11 +16,24 @@ CREATE INDEX IF NOT EXISTS discovery_receipt ON daily_usage(account,reference) W
 CREATE TABLE IF NOT EXISTS checkout_intents(id TEXT PRIMARY KEY,account TEXT NOT NULL,plan TEXT NOT NULL,currency TEXT NOT NULL,cycle TEXT NOT NULL,amount INTEGER NOT NULL,provider TEXT NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL);`);
 const intentColumns=db.prepare('PRAGMA table_info(checkout_intents)').all().map(c=>c.name);
 for(const[column,type]of[['display_country','TEXT'],['rate_snapshot','TEXT'],['expires_at','TEXT']])if(!intentColumns.includes(column))db.exec(`ALTER TABLE checkout_intents ADD COLUMN ${column} ${type}`);
-function plan(account,now){return planFor(db.prepare('SELECT * FROM memberships WHERE account=?').get(account),now);}
+async function membershipAccess(account,now=Date.now()){
+ const local=db.prepare('SELECT * FROM memberships WHERE account=?').get(account);
+ const fallback=planFor(local,now);
+ if(!platformFinancial)return {plan:fallback,paidThrough:fallback.id==='free'?null:local.expires_at};
+ const value=await financialCall('membership-service','membership','cutover-membership',account);
+ const selected=catalog.plans.find(plan=>plan.id===value.plan);
+ if(!selected||typeof value.legacy!=='boolean'||selected.id!=='free'&&!Number.isFinite(Date.parse(value.paidThrough)))throw new DomainError(503,'Membership status is unavailable.');
+ if(selected.id==='free'||Date.parse(value.paidThrough)<=now||value.legacy&&fallback.id!==selected.id)return {plan:catalog.plans[0],paidThrough:null};
+ // Legacy financial reviews may revoke or shorten the carried paid period.
+ const through=value.legacy?Math.min(Date.parse(value.paidThrough),Date.parse(local.expires_at)):Date.parse(value.paidThrough);
+ return {plan:selected,paidThrough:new Date(through).toISOString()};
+}
+const plan=async(account,now)=>(await membershipAccess(account,now)).plan;
 function used(account,feature,day){return db.prepare('SELECT count(*) AS n FROM daily_usage WHERE account=? AND feature=? AND day=?').get(account,feature,day).n;}
-function consume(account,feature,references){
+async function consume(account,feature,references){
+ const chosen=await plan(account);
  db.exec('BEGIN IMMEDIATE');try{
-  const now=Date.now(),{day,resetsAt}=usageWindow(now),chosen=plan(account,now);
+  const now=Date.now(),{day,resetsAt}=usageWindow(now);
   const limit=feature==='interest'?chosen.limits.dailyInterests:chosen.limits.dailyProfiles;
   const known=db.prepare('SELECT 1 FROM daily_usage WHERE account=? AND feature=? AND day=? AND reference=?');
   const record=db.prepare('INSERT INTO daily_usage VALUES(?,?,?,?,?)');
@@ -34,8 +49,18 @@ function consume(account,feature,references){
 }
 const billing=billingService(db);
 const handleSavedSearches=savedSearches(db,plan);
+function billingPortal(){
+ if(!platformFinancial||!process.env.CORE_BILLING_PORTAL_URL)return null;
+ try{
+  const url=new URL(process.env.CORE_BILLING_PORTAL_URL);
+  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return null;
+  url.searchParams.set('view','membership');
+  return url.href;
+ }catch{return null;}
+}
 function billingStatus(){
  const c=billing.capabilities();
+ if(cutoverMode!=='legacy')return {checkoutEnabled:false,billingMode:'off',checkoutCountries:[],checkoutProviders:[],billingPortalUrl:billingPortal(),pricingStatus:billingPortal()?'Open secure membership checkout to see available plans.':'Membership checkout is temporarily unavailable.'};
  return{checkoutEnabled:c.checkoutEnabled,billingMode:c.mode,checkoutCountries:c.checkoutEnabled?c.countries:[],
   checkoutProviders:c.providers.filter(provider=>provider.available).map(provider=>provider.id),
   pricingStatus:c.checkoutEnabled?(c.mode==='test'?'Test checkout is available. Test purchases do not create paid access.':'USD purchases are available for connected providers in enabled countries. Only implemented benefits are included.'):catalog.pricingStatus};
@@ -55,13 +80,16 @@ serve(Number(process.env.PORT||4105),async(req,url)=>{
   return{discovered:Boolean(db.prepare("SELECT 1 FROM daily_usage WHERE account=? AND feature='discovery' AND reference=? LIMIT 1").get(a.account,subject))};
  }
  if(url.pathname.startsWith('/internal/billing/'))return billing.internal(req,url,a);
- if(url.pathname==='/billing'||url.pathname.startsWith('/billing/'))return billing.route(req,url,a);
+ if(url.pathname==='/billing'||url.pathname.startsWith('/billing/')){
+  if(cutoverMode!=='legacy'&&req.method==='POST'&&/^\/billing\/orders(?:\/[^/]+\/continue)?$/.test(url.pathname))throw new DomainError(503,'Membership checkout is temporarily unavailable here.');
+  return billing.route(req,url,a);
+ }
  if(url.pathname.startsWith('/internal/privacy-export/'))return handleExport(req,url,a);
  if(url.pathname.startsWith('/internal/privacy-erasure/'))return handleErasure(req,url,a);
  if(req.method==='GET'&&url.pathname==='/internal/privacy-export')return internalPrivacyExport(db,'membership',a);
  if(req.method==='GET'&&url.pathname==='/me'){
-  const now=Date.now(),membership=db.prepare('SELECT * FROM memberships WHERE account=?').get(a.sub),p=planFor(membership,now),{day}=usageWindow(now);
-  return{plan:p.id,name:p.name,paidThrough:p.id==='free'?null:membership.expires_at,limits:p.limits,advancedFilters:p.advancedFilters,
+  const now=Date.now(),{plan:p,paidThrough}=await membershipAccess(a.sub,now),{day}=usageWindow(now);
+  return{plan:p.id,name:p.name,paidThrough,limits:p.limits,advancedFilters:p.advancedFilters,
    used:{dailyInterests:used(a.sub,'interest',day),dailyProfiles:used(a.sub,'discovery',day)},...billingStatus()};
  }
  if(req.method==='GET'&&url.pathname==='/internal/entitlements'){if(!['gateway','relationships'].includes(a.scope)||typeof a.account!=='string')throw new DomainError(403,'Service authorization required');return plan(a.account);}
@@ -72,6 +100,7 @@ serve(Number(process.env.PORT||4105),async(req,url)=>{
   return consume(a.account,b.feature,[...new Set(b.references)]);
  }
  if(req.method==='POST'&&url.pathname==='/checkout-intents'){
+  if(cutoverMode!=='legacy')throw new DomainError(503,'Membership checkout is temporarily unavailable here.');
   const b=await json(req);const price=quote(b);if(!['paystack','flutterwave','stripe'].includes(b.provider))throw new DomainError(400,'Choose an approved payment provider');
   const recent=db.prepare('SELECT count(*) AS n FROM checkout_intents WHERE account=? AND created_at>?').get(a.sub,new Date(Date.now()-3600000).toISOString()).n;
   if(recent>=10)throw new DomainError(429,'Checkout preview limit reached');

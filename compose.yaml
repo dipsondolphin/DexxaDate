@@ -74,6 +74,7 @@ services:
       HOSPITALITY_URL: http://hospitality:4107
       HOST: 0.0.0.0
       SERVICE: auth
+      CORE_FINANCIAL_MODE: ${CORE_FINANCIAL_MODE:-legacy}
       PLATFORM_ENABLED: ${PLATFORM_ENABLED:-false}
       PLATFORM_PRIVACY_ENABLED: ${PLATFORM_PRIVACY_ENABLED:-false}
       PLATFORM_API_URL: ${PLATFORM_API_URL:-}
@@ -146,6 +147,9 @@ services:
       RELATIONSHIP_URL: http://relationships:4102
       HOST: 0.0.0.0
       SERVICE: referrals
+      CORE_FINANCIAL_MODE: ${CORE_FINANCIAL_MODE:-legacy}
+      PLATFORM_API_URL: ${PLATFORM_API_URL:-}
+      PLATFORM_HTTP_SERVICE_HOSTS: ${PLATFORM_HTTP_SERVICE_HOSTS:-}
     restart: unless-stopped
     mem_limit: 128m
     cap_drop: [ALL]
@@ -176,6 +180,10 @@ services:
       FLUTTERWAVE_BILLING_WEBHOOK_HASH: ${FLUTTERWAVE_BILLING_WEBHOOK_HASH:-}
       HOST: 0.0.0.0
       SERVICE: membership
+      CORE_BILLING_PORTAL_URL: ${CORE_BILLING_PORTAL_URL:-}
+      CORE_FINANCIAL_MODE: ${CORE_FINANCIAL_MODE:-legacy}
+      PLATFORM_API_URL: ${PLATFORM_API_URL:-}
+      PLATFORM_HTTP_SERVICE_HOSTS: ${PLATFORM_HTTP_SERVICE_HOSTS:-}
       GLOBAL_URL: http://global:4106
     restart: unless-stopped
     mem_limit: 128m

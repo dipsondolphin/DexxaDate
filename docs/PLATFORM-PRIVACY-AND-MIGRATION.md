@@ -1,5 +1,7 @@
 # PostgreSQL privacy and legacy data migration · 17 December 2026
 
+The later [financial cutover and provider cleanup guide](FINANCIAL-CUTOVER.md) covers activation of the staged records, ongoing reward delivery and confirmed vendor cleanup.
+
 This update connects PostgreSQL to the existing account export/deletion workflow and provides a staged membership/referral-points import. It does not activate providers, deploy to the LAN/cloud, or switch the member financial authority.
 
 ## Account export and deletion

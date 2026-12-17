@@ -9,6 +9,7 @@ import {
   Prisma,
   PurchaseSource,
 } from "@prisma/client";
+import {blockOverlappingGrant} from './financial-cutover';
 import { randomUUID } from "node:crypto";
 import { Database } from "./database";
 import { billingEnvironment } from "./billing-events.policy";
@@ -109,6 +110,7 @@ export class EntitlementService {
     const environment = billingEnvironment();
     return this.db.$transaction(async (tx) => {
       await this.lock(tx, memberId, environment);
+      await blockOverlappingGrant(tx,memberId);
       const product = await tx.product.findUnique({ where: { sku } });
       if (!product || product.kind !== "SUBSCRIPTION")
         throw new BadRequestException("Unknown subscription");

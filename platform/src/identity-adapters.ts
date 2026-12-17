@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { IdVerificationProvider, IdentityInput, IdentityResult, IdentityProviderError, identityJson, privateHttps, adultOn, secureEqual } from './identity-provider';
+import { IdVerificationProvider, IdentityInput, IdentityResult, IdentityProviderError, identityJson, privateHttps, adultOn, secureEqual, sumsubEvent } from './identity-provider';
 
 export class DojahIdentity implements IdVerificationProvider {
   readonly vendor='DOJAH' as const;
@@ -55,11 +55,8 @@ export class SumsubIdentity implements IdVerificationProvider {
       state:adult===false?'FAILED':approved&&doc&&adult===true&&(!expiry||expiry>new Date())?'PASSED':'NEEDS_REVIEW'};
   }
   webhook(raw:Buffer,signature:string,algorithm:string){
-    const key=process.env.SUMSUB_WEBHOOK_SECRET??'';
-    if(key.length<24||algorithm!=='HMAC_SHA256_HEX'||!secureEqual(createHmac('sha256',key).update(raw).digest('hex'),signature))throw new IdentityProviderError();
-    const data=JSON.parse(raw.toString('utf8'));
-    if(typeof data.applicantId!=='string'||typeof data.externalUserId!=='string'||data.testMode===true&&process.env.TRUST_ENVIRONMENT==='LIVE')throw new IdentityProviderError();
-    return {checkId:data.externalUserId,reference:data.applicantId};
+    const {checkId,reference}=sumsubEvent(raw,signature,algorithm);
+    return {checkId,reference};
   }
 }
 

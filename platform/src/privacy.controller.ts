@@ -1,8 +1,9 @@
-import {Body,Controller,Get,Headers,Injectable,Post,UnauthorizedException,ServiceUnavailableException} from '@nestjs/common';
+import {Body,ConflictException,Controller,Get,Headers,Injectable,Optional,Post,UnauthorizedException,ServiceUnavailableException} from '@nestjs/common';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
 import {PlatformPrivacy} from './privacy';
 import {trustedServiceUrl} from './service-url';
+import {ProviderCleanup} from './provider-cleanup';
 const grant=z.object({sub:z.string(),scope:z.string(),account:z.uuid(),job:z.uuid().optional(),lease:z.string().max(100).optional(),exp:z.number().int()});
 @Injectable()
 export class PrivacyAuthority {
@@ -30,9 +31,21 @@ export class PrivacyAuthority {
 }
 @Controller('internal')
 export class PrivacyController {
- constructor(private privacy:PlatformPrivacy,private auth:PrivacyAuthority){}
+ constructor(private privacy:PlatformPrivacy,private auth:PrivacyAuthority,@Optional() private cleanup?:ProviderCleanup){}
  @Get('privacy-export') async export(@Headers('authorization') header?:string){const a=this.auth.read(header,'privacy-service','privacy-export');return this.privacy.export(a.account);}
  @Post('privacy-export/snapshot') async snapshot(@Body() body:any,@Headers('authorization') header?:string){const a=this.auth.read(header,'export-coordinator','export-snapshot'),p=await this.auth.permit(a,'exports');return this.privacy.snapshot(a.account,a.job!,body?.key,body?.page,p.expiresAt);}
- @Post('privacy-erasure/check') async check(@Headers('authorization') header?:string){const a=this.auth.read(header,'privacy-coordinator','privacy-erasure-check');return this.privacy.ready(a.account);}
- @Post('privacy-erasure/erase') async erase(@Headers('authorization') header?:string){const a=this.auth.read(header,'privacy-coordinator','privacy-erasure');await this.auth.permit(a,'privacy');return this.privacy.erase(a.account,a.job!);}
+ @Post('privacy-erasure/check') async check(@Headers('authorization') header?:string){
+  const a=this.auth.read(header,'privacy-coordinator','privacy-erasure-check');return this.privacy.ready(a.account,undefined,Boolean(this.cleanup));
+ }
+ @Post('privacy-erasure/erase') async erase(@Headers('authorization') header?:string){
+  const a=this.auth.read(header,'privacy-coordinator','privacy-erasure');await this.auth.permit(a,'privacy');
+  const ready=await this.privacy.ready(a.account,undefined,Boolean(this.cleanup));
+  if(!ready.ready)throw new ConflictException(ready.reason);
+  if(this.cleanup&&await this.cleanup.billing(a.account)){
+   await this.auth.permit(a,'privacy');
+   return {service:'platform',job:a.job,cleanupProgress:true};
+  }
+  await this.auth.permit(a,'privacy');
+  return this.privacy.erase(a.account,a.job!);
+ }
 }

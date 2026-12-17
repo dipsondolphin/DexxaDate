@@ -1,11 +1,13 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { Database } from './database';
 import { VerificationCosts } from './verification-costs';
 import { PhotoVerification } from './photo-verification';
 import { DojahIdentity, SmileIdentity, SumsubIdentity } from './identity-adapters';
-import { IdVerificationProvider, IdentityInput, IdentityProviderError, IdentityResult, documentDigest } from './identity-provider';
+import { IdVerificationProvider, IdentityInput, IdentityProviderError, IdentityResult, documentDigest, sumsubEvent } from './identity-provider';
+import {ProviderCleanup} from './provider-cleanup';
+import {z} from 'zod';
 import { trustEnvironment } from './trust-policy';
 
 @Injectable()
@@ -24,7 +26,7 @@ export class VerificationRouter {
 }
 @Injectable()
 export class IdentityVerification {
-  constructor(private db:Database,private router:VerificationRouter,private costs:VerificationCosts,private photos:PhotoVerification){}
+  constructor(private db:Database,private router:VerificationRouter,private costs:VerificationCosts,private photos:PhotoVerification,@Optional() private cleanup?:ProviderCleanup){}
   async start(memberId:string,requestKey:string,country:string,documentType:string,documentNumber:string|undefined,token:string){
     const environment=trustEnvironment();
     const consent=await this.db.consentReceipt.findFirst({where:{memberId,purpose:'ID_VERIFICATION',withdrawnAt:null,noticeVersion:process.env.TRUST_NOTICE_VERSION}});
@@ -112,8 +114,16 @@ export class IdentityVerification {
     });
   }
   async sumsubWebhook(raw:Buffer,signature:string,algorithm:string){
-    const adapter=this.router.provider('SUMSUB') as SumsubIdentity;
-    const event=adapter.webhook(raw,signature,algorithm);
+    const event=sumsubEvent(raw,signature,algorithm);
+    if(!z.uuid().safeParse(event.checkId).success)throw new IdentityProviderError();
+    if(event.type==='applicantDeleted'){
+      const environment=trustEnvironment();
+      if(!this.cleanup||event.sandbox!==(environment==='SANDBOX'))throw new IdentityProviderError();
+      // Unknown records include deliveries retried after local erasure.
+      if(!await this.db.verificationCheck.findUnique({where:{id:event.checkId}}))return;
+      await this.cleanup.recordIdentity(event.checkId,'SUMSUB',environment,'provider_webhook',createHash('sha256').update(raw).digest('hex'),event.reference);return;
+    }
+    this.router.provider('SUMSUB');
     const check=await this.db.verificationCheck.findFirst({where:{id:event.checkId,provider:'SUMSUB',environment:trustEnvironment(),providerReference:event.reference}});
     if(!check)throw new BadRequestException('Unknown identity check');
     await this.db.trustProviderWebhook.createMany({data:[{provider:'SUMSUB',checkId:check.id,digest:createHash('sha256').update(raw).digest('hex'),evidence:{reference:event.reference}}],skipDuplicates:true});

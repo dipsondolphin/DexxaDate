@@ -1,4 +1,7 @@
 import "reflect-metadata";
+import {FinancialCutover} from './financial-cutover';
+import {ProviderCleanup} from './provider-cleanup';
+import {FinancialCutoverController} from './financial-cutover.controller';
 import {PlatformPrivacy} from "./privacy";
 import {PrivacyController,PrivacyAuthority} from "./privacy.controller";
 import { ContactVerification, OtpDelivery } from './contacts';
@@ -57,6 +60,7 @@ if (stores && !enabled)
   controllers: [
     PricingController,
     PrivacyController,
+    FinancialCutoverController,
     HealthController,
     ...(contacts?[ContactController]:[]),
     ...(contacts?[TrustController,TrustAdminController,TrustWebhooksController,CameraHandoffController]:[]),
@@ -80,6 +84,8 @@ if (stores && !enabled)
   providers: [
     Database,
     PlatformPrivacy,
+    FinancialCutover,
+    ProviderCleanup,
     PrivacyAuthority,
     Observability,
     EntitlementService,

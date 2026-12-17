@@ -213,6 +213,17 @@ export class PaystackAdapter implements PaymentProvider {
     const token=input.emailToken??(await this.fetchSubscription(input.code)).emailToken;
     await this.request('/subscription/disable',{code:code(input.code,'SUB_'),token:str(token)});
   }
+  async deactivateAuthorization(authorization:string){
+    const value=code(authorization,'AUTH_');
+    const active=async()=>{
+      const data=fields(await this.request('/customer/authorization/verify/'+encodeURIComponent(value)));
+      if(data.authorization_code!==value||typeof data.active!=='boolean')throw new ProviderError('Authorization status could not be confirmed');
+      return data.active;
+    };
+    if(!await active())return;
+    await this.request('/customer/authorization/deactivate',{authorization_code:value});
+    if(await active())throw new ProviderError('Authorization remains active');
+  }
   async chargeAuthorization(input:Omit<CheckoutInput,'method'|'planCode'>&{authorizationCode:string}) {
     await this.request('/transaction/charge_authorization',{reference:reference(input.reference),email:emailAddress(input.email),amount:amount(input.amountMinor),
       currency:currencyCode(input.currency),authorization_code:code(input.authorizationCode,'AUTH_'),...(input.metadata&&{metadata:JSON.stringify(input.metadata)})});

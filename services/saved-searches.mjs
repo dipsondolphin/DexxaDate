@@ -43,7 +43,7 @@ export function savedSearches(db, plan) {
     if (actor.scope) throw new DomainError(403, 'Member session required.');
     const suffix = url.pathname.slice(base.length);
     if (!suffix && req.method === 'GET') return {
-      canSave: plan(actor.sub).advancedFilters,
+      canSave: (await plan(actor.sub)).advancedFilters,
       limit,
       items: list.all(actor.sub).map(view),
     };
@@ -56,9 +56,9 @@ export function savedSearches(db, plan) {
     if (req.method !== 'PUT') throw new DomainError(405, 'Method not allowed.');
     const input = searchInput(await json(req));
     const member = await checkAccountSession(req);
+    if (!(await plan(member.sub)).advancedFilters) throw new DomainError(403, 'Saved searches require Solace Plus or above.');
     db.exec('BEGIN IMMEDIATE');
     try {
-      if (!plan(member.sub).advancedFilters) throw new DomainError(403, 'Saved searches require Solace Plus or above.');
       const existing = find.get(member.sub, id);
       if (existing && (existing.name !== input.name || existing.filters !== input.filters)) {
         throw new DomainError(409, 'This search was already saved with different filters.');

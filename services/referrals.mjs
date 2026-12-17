@@ -1,4 +1,6 @@
 import {exportParticipant} from './export-participant.mjs';
+import {cutoverMode,platformFinancial,initializeFinancialMode} from './financial-cutover.mjs';
+import {referralCutover} from './referral-cutover.mjs';
 import {domainErasure} from './erasure-domain.mjs';
 import {internalPrivacyExport} from './privacy-export.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -7,6 +9,7 @@ import {serve,actor,sign,json} from './runtime.mjs';
 import {DomainError} from './domain.mjs';
 import {initReferralReviews,memberInvitationSQL,referralReviews,rewardCredits,rewardThreshold} from './referral-review.mjs';
 const db=new DatabaseSync(process.env.DB_PATH||'referrals.sqlite');
+await initializeFinancialMode(db);
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS invite_codes(account TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL);
 CREATE TABLE IF NOT EXISTS referrals(invited TEXT PRIMARY KEY,inviter TEXT NOT NULL,code TEXT NOT NULL,completion INTEGER NOT NULL DEFAULT 0,qualified_at TEXT,created_at TEXT NOT NULL,checked_at TEXT, CHECK(invited<>inviter));
@@ -15,6 +18,7 @@ CREATE INDEX IF NOT EXISTS referrals_pending_order ON referrals(COALESCE(checked
 CREATE TABLE IF NOT EXISTS credit_ledger(id TEXT PRIMARY KEY,account TEXT NOT NULL,invited TEXT NOT NULL UNIQUE,amount INTEGER NOT NULL CHECK(amount=100),reason TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS credits_account ON credit_ledger(account,created_at);`);
 initReferralReviews(db);
+const cutover=referralCutover(db);
 function transaction(work){
  db.exec('BEGIN IMMEDIATE');
  try{const result=work();db.exec('COMMIT');return result;}
@@ -43,6 +47,7 @@ async function deliverAttributions(code){
  await auth('referral-attributions/ack',{accounts:batch.items.map(item=>item.account)});
 }
 async function reconcile(invited){
+ if(cutoverMode==='frozen')return;
  const referral=db.prepare(`SELECT r.* FROM referrals r LEFT JOIN referral_reviews v ON v.invited=r.invited
   WHERE r.invited=? AND r.qualified_at IS NULL AND COALESCE(v.status,'') NOT IN ('held','reversed')`).get(invited);
  if(!referral)return;
@@ -71,6 +76,7 @@ let polling=false;
 const poll=setInterval(async()=>{
  if(polling)return;polling=true;
  try{
+  await cutover.deliverPending();
   await deliverAttributions();
   const pending=db.prepare(`SELECT invited FROM referrals WHERE ${pendingFilter} ORDER BY COALESCE(checked_at,created_at),rowid LIMIT 12`).all();
   await Promise.allSettled(pending.map(row=>reconcile(row.invited)));
@@ -79,7 +85,10 @@ const poll=setInterval(async()=>{
 poll.unref();
 serve(Number(process.env.PORT||4104),async(req,url)=>{
  const a=actor(req);
- if(url.pathname.startsWith('/staff/'))return reviewRewards(req,url,a);
+ if(url.pathname.startsWith('/staff/')){
+  if(req.method==='POST'&&cutoverMode==='frozen')throw new DomainError(503,'Reward review is briefly paused for maintenance.');
+  return reviewRewards(req,url,a);
+ }
  if(url.pathname.startsWith('/internal/privacy-export/'))return handleExport(req,url,a);
  if(url.pathname.startsWith('/internal/privacy-erasure/'))return handleErasure(req,url,a);
  if(req.method==='GET'&&url.pathname==='/internal/privacy-export')return internalPrivacyExport(db,'referrals',a);
@@ -88,9 +97,10 @@ serve(Number(process.env.PORT||4104),async(req,url)=>{
  if(req.method==='GET'&&url.pathname==='/history'){
   if(a.scope)throw new DomainError(403,'Member session required');
   const type=url.searchParams.get('type')||'invitations',before=url.searchParams.get('before');
-  if(!['invitations','credits'].includes(type)||before!==null&&!/^[1-9]\d{0,14}$/.test(before)){
+  if(!['invitations','credits'].includes(type)||before!==null&&!(type==='credits'&&platformFinancial?/^[a-f0-9-]{36}$/:/^[1-9]\d{0,14}$/).test(before)){
    throw new DomainError(400,'Choose a valid referral history view.');
   }
+  if(type==='credits'&&platformFinancial){const {items,nextCursor}=await cutover.points(a.sub,before??undefined,20);return {items,nextCursor};}
   const source=type==='invitations'
    ? memberInvitationSQL+' AND r.rowid<? ORDER BY r.rowid DESC LIMIT 21'
    : 'SELECT rowid,id,amount,reason,created_at FROM credit_ledger WHERE account=? AND rowid<? ORDER BY rowid DESC LIMIT 21';
@@ -112,7 +122,8 @@ serve(Number(process.env.PORT||4104),async(req,url)=>{
   COALESCE(sum(v.status='held'),0) AS held,COALESCE(sum(v.status='reversed'),0) AS reversed,
   COALESCE(sum(r.qualified_at IS NULL AND COALESCE(v.status,'') NOT IN ('held','reversed')),0) AS pending
   FROM referrals r LEFT JOIN referral_reviews v ON v.invited=r.invited WHERE r.inviter=?`).get(a.sub);
- const summary={code,rewardPerReferral:rewardCredits,threshold:rewardThreshold,balance:db.prepare('SELECT COALESCE(sum(amount),0) AS balance FROM credit_ledger WHERE account=?').get(a.sub).balance,...totals,spendingEnabled:false};
+ const authority=platformFinancial?await cutover.points(a.sub,undefined,url.searchParams.get('summary')==='1'?1:100):null;
+ const summary={code,rewardPerReferral:rewardCredits,threshold:rewardThreshold,balance:authority?.balance??db.prepare('SELECT COALESCE(sum(amount),0) AS balance FROM credit_ledger WHERE account=?').get(a.sub).balance,...totals,spendingEnabled:false};
  if(url.searchParams.get('summary')==='1')return summary;
- return{...summary,referrals:db.prepare(memberInvitationSQL+' ORDER BY r.created_at DESC,r.rowid DESC LIMIT 100').all(a.sub).map(({rowid,...item})=>item),ledger:db.prepare('SELECT id,amount,reason,created_at FROM credit_ledger WHERE account=? ORDER BY created_at DESC LIMIT 100').all(a.sub)};
+ return{...summary,referrals:db.prepare(memberInvitationSQL+' ORDER BY r.created_at DESC,r.rowid DESC LIMIT 100').all(a.sub).map(({rowid,...item})=>item),ledger:authority?.items??db.prepare('SELECT id,amount,reason,created_at FROM credit_ledger WHERE account=? ORDER BY created_at DESC LIMIT 100').all(a.sub)};
 });

@@ -73,8 +73,14 @@ export function erasureCoordinator(db,{tx,matches,password,mfa,beforeAuthErase=a
    if(step==='auth')await beforeAuthErase(job.account);
    let receipt;
    if(step!=='checks'&&step!=='auth'){
-    const r=await fetch(origins[step]+'/internal/privacy-erasure/erase',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sign({sub:'privacy-coordinator',scope:'privacy-erasure',account:job.account,job:job.id,lease:job.lease})},body:'{}',signal:AbortSignal.timeout(5000)});
-    const v=await r.json();if(r.status===409)throw new DomainError(409,['unresolved_safety_cases','other_member_reservations'].includes(v.error)?v.error:'participant_conflict');if(!r.ok)throw new DomainError(503,'participant_unavailable');
+    const r=await fetch(origins[step]+'/internal/privacy-erasure/erase',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sign({sub:'privacy-coordinator',scope:'privacy-erasure',account:job.account,job:job.id,lease:job.lease})},body:'{}',signal:AbortSignal.timeout(step==='platform'?45000:5000)});
+    const v=await r.json();
+    if(r.status===409)throw new DomainError(409,['unresolved_safety_cases','other_member_reservations','platform_cleanup_pending','provider_cleanup_required','financial_reconciliation_required'].includes(v.message??v.error)?v.message??v.error:'participant_conflict');
+    if(!r.ok)throw new DomainError(503,'participant_unavailable');
+    if(step==='platform'&&v.service===step&&v.job===job.id&&v.cleanupProgress===true)return tx(()=>{
+     const advanced=db.prepare("UPDATE privacy_erasure_jobs SET status='queued',lease=NULL,lease_until=0,attempts=0,next_attempt=? WHERE id=? AND lease=? AND status='running'").run(Date.now()+1000,job.id,job.lease).changes;
+     return {processed:Boolean(advanced),job:job.id,step,status:advanced?'cleanup_progress':'lease_lost'};
+    });
     if(v.service!==step||v.job!==job.id||v.accountHash!==accountFingerprint(job.account)||v.erased!==true)throw new DomainError(503,'invalid_participant_receipt');receipt=v;
    }
    return tx(()=>{

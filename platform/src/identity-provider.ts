@@ -30,6 +30,14 @@ export function secureEqual(expected:string,actual:string){
   const a=Buffer.from(expected),b=Buffer.from(actual);
   return a.length===b.length&&timingSafeEqual(a,b);
 }
+export function sumsubEvent(raw:Buffer,signature:string,algorithm:string){
+  const key=process.env.SUMSUB_WEBHOOK_SECRET??'';
+  if(key.length<24||algorithm!=='HMAC_SHA256_HEX'||!secureEqual(createHmac('sha256',key).update(raw).digest('hex'),signature))throw new IdentityProviderError();
+  let data:any;
+  try{data=JSON.parse(raw.toString('utf8'));}catch{throw new IdentityProviderError();}
+  if(!data||typeof data.applicantId!=='string'||typeof data.externalUserId!=='string'||data.testMode===true&&process.env.TRUST_ENVIRONMENT==='LIVE')throw new IdentityProviderError();
+  return {checkId:data.externalUserId,reference:data.applicantId,type:data.type,sandbox:data.testMode===true};
+}
 export function privateHttps(value:string,origins:string[]){
   const u=new URL(value);
   if(!origins.includes(u.origin)||u.username||u.password||u.hash||u.search||u.pathname!=='/')throw Error('Invalid provider origin');
