@@ -59,4 +59,40 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(platform['PLATFORM_BACKUP_KEY'],module.parse_env(self.root/'platform/platform.env')['PLATFORM_BACKUP_KEY'])
         with self.assertRaises(ValueError):
             public_module.prepare_public(self.root,'sandbox','staging-date.dexxabyte.com','staging-billing.dexxabyte.com','b'*40)
+
+    def test_public_stages_require_distinct_callback_secrets(self):
+        for stage, mode in [('sandbox', 'test'), ('production', 'live')]:
+            directory = self.root / stage
+            directory.mkdir()
+            core = directory / 'core.env'
+            core.write_text('TOKEN_SECRET=' + 'a' * 96 + '\n')
+            os.chmod(core, 0o600)
+            providers = directory / 'providers.env'
+            flutterwave_prefix = 'FLWSECK_TEST-' if mode == 'test' else 'FLWSECK-'
+            providers.write_text(
+                'PAYSTACK_SECRET_KEY=sk_' + mode + '_' + 'a' * 20 + '\n'
+                'PAYSTACK_WEBHOOK_SECRET=whsec_' + 'b' * 20 + '\n'
+                'FLUTTERWAVE_SECRET_KEY=' + flutterwave_prefix + 'c' * 20 + '\n'
+                'FLUTTERWAVE_WEBHOOK_HASH=' + 'd' * 64 + '\n'
+            )
+            os.chmod(providers, 0o600)
+
+        production = self.root / 'production'
+        args = (production, 'production', 'date.dexxabyte.com', 'billing.dexxabyte.com', 'a' * 40)
+        result = public_module.prepare_public(*args)
+        self.assertIn('PAYSTACK_WEBHOOK_SECRET', result['missingProviderFields'])
+        self.assertIn('FLUTTERWAVE_WEBHOOK_HASH', result['missingProviderFields'])
+        runtime_file = production / 'platform' / 'platform.env'
+        runtime = module.parse_env(runtime_file)
+        self.assertNotIn('PAYSTACK_SECRET_KEY', runtime)
+        self.assertEqual(runtime['FLUTTERWAVE_ENABLED'], 'false')
+
+        providers = production / 'providers.env'
+        providers.write_text(providers.read_text().replace('b' * 20, 'e' * 20).replace('d' * 64, 'f' * 64))
+        result = public_module.prepare_public(*args)
+        self.assertNotIn('PAYSTACK_WEBHOOK_SECRET', result['missingProviderFields'])
+        self.assertNotIn('FLUTTERWAVE_WEBHOOK_HASH', result['missingProviderFields'])
+        runtime = module.parse_env(runtime_file)
+        self.assertIn('PAYSTACK_SECRET_KEY', runtime)
+        self.assertEqual(runtime['FLUTTERWAVE_ENABLED'], 'true')
 if __name__=='__main__':unittest.main()

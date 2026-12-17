@@ -44,6 +44,8 @@ nano "$provider_file"
 
 Keep sandbox values in a different file. In the final environment files set the approved return URLs to the billing portal and the account/identity public URLs to the member app. Use the pinned Stripe API version for standard Checkout. Set provider switches deliberately and keep `CUTOVER_REQUIRE_ACTIVE=true` in the platform configuration. The core stays in `frozen` mode during reconciliation, then switches to `platform` with `CORE_BILLING_PORTAL_URL` set to the approved billing origin.
 
+Use a signing secret issued for the matching mode in the Paystack dashboard. The public setup leaves a payment provider disabled if its signing value matches the other environment's value in the bootstrap directories. [Paystack webhook documentation](https://paystack.com/docs/payments/webhooks/)
+
 For Flutterwave V3, choose the dashboard's **Secret hash** value yourself. The fresh Ubuntu bootstrap uses `openssl rand -hex 32` to generate separate test and live values in the corresponding `providers.env` files. Copy the test value into **Test webhooks** and the production value into **Live webhooks**. The `FLUTTERWAVE_SECRET_KEY` field uses the selected environment's V3 API secret key. [Flutterwave webhook documentation](https://developer.flutterwave.com/docs/webhooks)
 
 ## Routing

@@ -56,6 +56,12 @@ def prepare_public(config, stage, app, portal, release):
     private_dir(config)
     core = private_input(config / "core.env")
     providers = private_input(config / "providers.env")
+    peer_providers = {}
+    if config.name == stage:
+        peer_stage = "production" if stage == "sandbox" else "sandbox"
+        peer_file = config.parent / peer_stage / "providers.env"
+        if peer_file.exists() or peer_file.is_symlink():
+            peer_providers = private_input(peer_file)
     signing_key = core.get("TOKEN_SECRET", "")
     if len(signing_key) < 48:
         raise ValueError("Create the stage's core environment with the Ubuntu bootstrap")
@@ -70,19 +76,23 @@ def prepare_public(config, stage, app, portal, release):
     app_origin, portal_origin = "https://" + app, "https://" + portal
     missing = []
 
-    def selected(patterns):
-        absent = [key for key, pattern in patterns.items() if not re.fullmatch(pattern, providers.get(key, ""))]
+    def selected(patterns, *, separate=()):
+        absent = []
+        for key, pattern in patterns.items():
+            value = providers.get(key, "")
+            if not re.fullmatch(pattern, value) or (key in separate and value == peer_providers.get(key)):
+                absent.append(key)
         missing.extend(absent)
         return {key: providers[key] for key in patterns} if not absent else {}
 
     paystack = selected({
         "PAYSTACK_SECRET_KEY": rf"sk_{mode}_[A-Za-z0-9]{{12,}}",
         "PAYSTACK_WEBHOOK_SECRET": r"whsec_[A-Za-z0-9_-]{12,}",
-    })
+    }, separate=("PAYSTACK_WEBHOOK_SECRET",))
     flutterwave = selected({
         "FLUTTERWAVE_SECRET_KEY": r"FLWSECK_TEST-[A-Za-z0-9_-]{12,}" if mode == "test" else r"FLWSECK-(?!TEST)[A-Za-z0-9_-]{12,}",
         "FLUTTERWAVE_WEBHOOK_HASH": r"[A-Za-z0-9_-]{24,128}",
-    })
+    }, separate=("FLUTTERWAVE_WEBHOOK_HASH",))
     mail = selected({
         "RESEND_API_KEY": r"re_[A-Za-z0-9_-]+",
         "AUTH_EMAIL_FROM": r"[A-Za-z0-9_.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
