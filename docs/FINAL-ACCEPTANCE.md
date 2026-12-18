@@ -1,12 +1,12 @@
 # DexxaDate combined acceptance session
 
-Checks 1 (privacy export) and 10 (member report to reviewer decision) passed on LAN staging. Of the ten checks carried into cloud acceptance, one has passed and nine remain open. Record the revision, environment, date and outcome for every remaining check.
+Checks 1 (privacy export) and 10 (member report to reviewer decision) passed on LAN staging. Of the ten checks carried into cloud acceptance, two have passed and eight remain open. Record the revision, environment, date and outcome for every remaining check.
 
 | Check | Cloud status | Acceptance evidence |
 | --- | --- | --- |
 | 2 · Account deletion | Passed in the cloud sandbox. A reviewer approved a fictional account with a fresh authenticator code. | The worker completed with seven store receipts, including PostgreSQL. Sign-in and profile access failed for the erased account. |
 | 3 · Backup recovery | Partial. The guard rejected a pre-deletion SQLite restore. An isolated post-deletion recovery had all six SQLite receipts and preserved the PostgreSQL erasure record. | Replay the approved deletion against the older backup in isolation. Verify current receipts and confirm that the member and media are inaccessible before exposing a recovered service. |
-| 4 · Public HTTPS | Blocked. Cloudflare returned HTTP 403 and the origin could not complete certificate issuance. | Verify HTTP redirection, public certificate trust, member and billing pages, API and callback routes. |
+| 4 · Public HTTPS | Passed on 18 December 2026. All four hostnames use proxied Cloudflare Tunnel routes. Both staging sites passed trusted TLS, HTTP redirects, and access checks. Production hosts serve maintenance. | Unsigned payment callbacks reached the app and were rejected. Both public web ports were inaccessible on the VM after the old edge was stopped. |
 | 5 · Recovery email | Pending Resend setup and inbox delivery. | Use a delivered reset link, confirm the new password and MFA, and verify that the used link is rejected. |
 | 6 · Identity provider | Pending provider setup. | Record a provider-hosted sandbox result and callback. Separately verify live member access with an approved participant. Sandbox results must keep live discovery locked. |
 | 7 · Sandbox payments | Partial. Both callback handlers rejected invalid signatures and deduplicated signed fictional events. Flutterwave initialized a USD hosted sandbox checkout from Ubuntu and displayed it in a browser. The published test Visa switched the payment display to NGN, so the USD payment was left unsubmitted. Paystack returned HTTP 403 for sandbox reads and checkout initialization. | Complete a USD test checkout with Paystack and one with Flutterwave. Verify genuine provider deliveries, one payment per checkout and sandbox entitlement behavior. |

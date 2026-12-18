@@ -15,11 +15,11 @@ docker compose -p dexxa-tunnel -f compose.tunnel.yaml --profile connector up -d
 
 Add published application routes for `staging-date.dexxabyte.com`, `staging-billing.dexxabyte.com`, `date.dexxabyte.com` and `billing.dexxabyte.com`. Use HTTP service `http://origin:8080` and preserve the original host. The two staging names reach the member and portal services. The two production names serve an uncached maintenance response until production activation.
 
-After verifying the tunnel over public TLS, stop the older public-facing Caddy container and confirm the VM no longer accepts direct web traffic on ports 80 and 443. The provider callback routes use the same tunnel and continue to require their provider signatures. Preserve current Zero Trust policies for staff and other apps.
+After verifying the tunnel over public TLS, stop the older public-facing Caddy container and confirm the VM no longer accepts direct web traffic on ports 80 and 443. In the public core overlay, the old listener requires the explicit `direct-edge` profile or a command targeting `https-edge`. The provider callback routes use the same tunnel and continue to require their provider signatures. Preserve current Zero Trust policies for staff and other apps.
 
 ## Inputs
 
-- Public Linux deployment host and SSH access, two public DNS names per deployed environment, and incoming TCP 80 and 443 at the edge. Use separate Compose projects, volumes, external network names and credentials for sandbox and production.
+- Linux deployment host and administrative access, with two public DNS names per environment. Cloudflare Tunnel needs outbound port 7844 and closes inbound web ports. A deployment using the direct edge needs incoming TCP 80 and 443. Use separate Compose projects, volumes, external network names and credentials for sandbox and production.
 - Existing private core and platform configuration, or approval to start a fresh production estate. A migration uses the original account IDs and signing/encryption keys with the verified frozen snapshots. See [financial cutover](FINANCIAL-CUTOVER.md).
 - Approved USD prices, subscription SKU-to-tier mapping, and country, method and priority for each approved merchant route. The platform's base seed contains NGN payment routes. Create the approved USD prices and routes and review their catalogue before activating checkout.
 - Verified Resend sender and sending key, a live identity account for enabled countries, and environment-specific payment and webhook keys. Keep the existing key file private and preserve its permissions.
@@ -28,7 +28,7 @@ After verifying the tunnel over public TLS, stop the older public-facing Caddy c
 
 Use `ops/bootstrap-public-ubuntu.sh` from the VM console with the deployment SSH public key and the full release commit. It installs the Ubuntu and Docker dependencies, authorizes that key for `dipsondolphin`, verifies the pinned source checkout, and creates private core and provider files under `~dipsondolphin/.config/dexxadate/sandbox` and `~dipsondolphin/.config/dexxadate/production`. The console prints the SSH host fingerprint for independent verification. The script preserves existing configuration files when retried.
 
-The sandbox and production use separate credentials and databases. On a single public VM, finish the sandbox rehearsal before moving ports 80 and 443 to the production edge. Keep the sandbox data and test receipts available for review.
+The sandbox and production use separate credentials and databases. Finish the sandbox rehearsal before replacing the production maintenance response with the production app and portal. Keep the sandbox data and test receipts available for review.
 
 For a Paystack and Flutterwave rollout, render the private launch files from the selected stage's core and provider inputs. This preserves generated keys, enables only the configured provider pair, and reports missing fields by name. Checkout stays frozen while the production catalogue, identity and email are being accepted.
 
@@ -89,6 +89,7 @@ core=(docker compose --project-name "$CORE_PROJECT" --profile mail --env-file "$
 platform=(docker compose --project-name "$PLATFORM_PROJECT" --env-file "$PLATFORM_COMPOSE_ENV" -f compose.platform.yaml -f compose.platform.public.yaml)
 "${core[@]}" config --quiet
 "${platform[@]}" config --quiet
+# Direct-edge deployments only:
 "${core[@]}" run --rm --no-deps -T https-edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 

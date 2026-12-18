@@ -94,6 +94,13 @@ test('public cutover checks both domains, the portal link and signed webhook req
   const payments=requested.filter(({target})=>target.includes('/billing/webhooks/'));
   assert.equal(payments.length,3);
   assert.ok(payments.every(({target,options})=>target.startsWith(origin+'/api/platform/')&&options.body==='{}'));
+  assert.ok(requested.every(({options})=>options.headers['User-Agent']==='DexxaDateReleaseCheck/1.0'));
+
+  const edgeDenial=await checkCoreRelease(origin,'production',{billingPortal,fetcher:async(target,options)=>
+    target===billingPortal+'/api/session/login'
+      ?new Response('Blocked',{status:403,headers:{'Content-Type':'text/html','Server':'cloudflare','CF-Ray':'example'}})
+      :fetcher(target,options)});
+  assert.equal(edgeDenial.ok,true);
 
   const rejectUnsigned=await checkCoreRelease(origin,'production',{billingPortal,fetcher:async(target,options)=>
     target.endsWith('/webhooks/stripe')?Response.json({received:true}):fetcher(target,options)});

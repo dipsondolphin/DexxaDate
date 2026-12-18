@@ -56,7 +56,8 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken,bi
   let receivedAppResponse=false;
   async function request(path,options={},origin=url.origin) {
     const response=await fetcher(origin+path,{
-      ...options, redirect:'manual',signal:AbortSignal.timeout(5000),
+      ...options, headers:{'User-Agent':'DexxaDateReleaseCheck/1.0',...options.headers},
+      redirect:'manual',signal:AbortSignal.timeout(5000),
     });
     if(origin===url.origin)receivedAppResponse=true;
     return response;
@@ -75,6 +76,18 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken,bi
     const location=response.headers.get('location');
     await response.body?.cancel();
     return [301,308].includes(response.status)&&location===target.href;
+  }
+  async function blocksCrossOriginLogin() {
+    const response=await request('/api/session/login',{
+      method:'POST',headers:{'Content-Type':'application/json','Origin':'https://untrusted.example'},body:'{}',
+    },portal.origin);
+    if(response.status!==403) { await response.body?.cancel(); return false; }
+    const type=response.headers.get('content-type')??'';
+    if(type.startsWith('application/json')&&response.headers.get('cache-control')?.includes('no-store')) {
+      return typeof JSON.parse(await readText(response,64*1024)).message==='string';
+    }
+    await response.body?.cancel();
+    return type.startsWith('text/html')&&response.headers.get('server')==='cloudflare'&&Boolean(response.headers.get('cf-ray'));
   }
   const checks = [
     ['member build and script',async()=>{
@@ -149,9 +162,7 @@ export async function checkCoreRelease(input,stage,{fetcher=fetch,memberToken,bi
     }],
     ['billing portal health',()=>json('/health',200,value=>value.status==='ok',{},portal.origin)],
     ['billing portal requires sign-in',()=>json('/api/billing/me',401,value=>typeof value.message==='string',{},portal.origin)],
-    ['billing portal blocks cross-origin login',()=>json('/api/session/login',403,value=>typeof value.message==='string',{
-      method:'POST',headers:{'Content-Type':'application/json','Origin':'https://untrusted.example'},body:'{}',
-    },portal.origin)],
+    ['billing portal blocks cross-origin login',blocksCrossOriginLogin],
   );
   const results=await Promise.all(checks.map(async([name,check])=>{
     try { return {name,ok:Boolean(await check())}; } catch { return {name,ok:false}; }

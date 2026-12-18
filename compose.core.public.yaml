@@ -1,5 +1,6 @@
 services:
   https-edge:
+    profiles: [direct-edge]
     environment:
       DEXXA_BILLING_HOST: ${DEXXA_BILLING_HOST:?Set the public billing portal hostname}
     volumes:
