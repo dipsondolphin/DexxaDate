@@ -1,0 +1,61 @@
+services:
+  origin:
+    image: caddy:2.11.9-alpine
+    environment:
+      DEXXA_TUNNEL_ORIGIN_IP: ${DEXXA_TUNNEL_ORIGIN_IP:-172.30.240.2}
+      DEXXA_TUNNEL_CONNECTOR_IP: ${DEXXA_TUNNEL_CONNECTOR_IP:-172.30.240.3}
+    volumes:
+      - ./ops/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+    networks:
+      tunnel-ingress:
+        ipv4_address: ${DEXXA_TUNNEL_ORIGIN_IP:-172.30.240.2}
+      sandbox-member:
+      sandbox-billing:
+    read_only: true
+    tmpfs: [/config, /data]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      options: {max-size: "5m", max-file: "2"}
+
+  cloudflared:
+    profiles: [connector]
+    image: cloudflare/cloudflared:2026.12.0
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/dexxadate-tunnel"]
+    user: "${DEXXA_TUNNEL_UID:-1000}:${DEXXA_TUNNEL_GID:-1000}"
+    volumes:
+      - type: bind
+        source: ${DEXXA_TUNNEL_TOKEN_FILE:?Set DEXXA_TUNNEL_TOKEN_FILE}
+        target: /run/secrets/dexxadate-tunnel
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      tunnel-ingress:
+        ipv4_address: ${DEXXA_TUNNEL_CONNECTOR_IP:-172.30.240.3}
+      egress:
+        gw_priority: 1
+    depends_on: [origin]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      options: {max-size: "5m", max-file: "2"}
+
+networks:
+  tunnel-ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${DEXXA_TUNNEL_SUBNET:-172.30.240.0/24}
+  egress:
+  sandbox-member:
+    external: true
+    name: dexxa-sandbox-core_ingress
+  sandbox-billing:
+    external: true
+    name: dexxa-sandbox-portal-ingress

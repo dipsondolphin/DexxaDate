@@ -1,0 +1,43 @@
+{
+	admin off
+	servers {
+		trusted_proxies static {$DEXXA_TUNNEL_CONNECTOR_IP}/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+(tunnel_ingress) {
+	bind {$DEXXA_TUNNEL_ORIGIN_IP}
+	@untrusted not remote_ip {$DEXXA_TUNNEL_CONNECTOR_IP}
+	respond @untrusted 403
+	@http header X-Forwarded-Proto http
+	redir @http https://{host}{uri} 308
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+http://staging-date.dexxabyte.com:8080 {
+	import tunnel_ingress
+	reverse_proxy dexxa-sandbox-core-web-1:8080 {
+		header_up X-Solace-Client-IP {client_ip}
+		header_up X-Forwarded-Proto https
+	}
+}
+
+http://staging-billing.dexxabyte.com:8080 {
+	import tunnel_ingress
+	reverse_proxy dexxa-sandbox-platform-portal-1:4203 {
+		header_up X-Real-IP {client_ip}
+		header_up X-Forwarded-Proto https
+	}
+}
+
+http://date.dexxabyte.com:8080, http://billing.dexxabyte.com:8080 {
+	import tunnel_ingress
+	header Cache-Control no-store
+	respond "DexxaDate is preparing for launch." 503
+}
+
+http://:8080 {
+	bind {$DEXXA_TUNNEL_ORIGIN_IP}
+	respond 404
+}

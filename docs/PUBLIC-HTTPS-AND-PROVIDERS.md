@@ -2,6 +2,21 @@
 
 The public member site and billing portal use separate hostnames and one Caddy edge. The core account service remains the session authority. PostgreSQL, Redis, the platform API and the standalone portal listen on private application networks.
 
+## Cloudflare Tunnel ingress
+
+For the DexxaDate launch, use a dedicated Cloudflare Tunnel connector on the DexxaDate host. All four DNS records stay proxied and point to the tunnel CNAME. Existing enterprise connectors stay on their own origins. The connector makes the outbound Cloudflare connection, and the Caddy origin listens on a private Docker address with no published ports. [Published applications](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
+
+Use `compose.tunnel.yaml` once the sandbox core and portal are running under the project names below. Set `DEXXA_TUNNEL_TOKEN_FILE` to the path of the private connector token file, and set `DEXXA_TUNNEL_UID` and `DEXXA_TUNNEL_GID` to its owner. The file should have mode 600. The connector reads it from a mounted file. [Cloudflare token-file documentation](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file)
+
+```sh
+docker compose -p dexxa-tunnel -f compose.tunnel.yaml up -d origin
+docker compose -p dexxa-tunnel -f compose.tunnel.yaml --profile connector up -d
+```
+
+Add published application routes for `staging-date.dexxabyte.com`, `staging-billing.dexxabyte.com`, `date.dexxabyte.com` and `billing.dexxabyte.com`. Use HTTP service `http://origin:8080` and preserve the original host. The two staging names reach the member and portal services. The two production names serve an uncached maintenance response until production activation.
+
+After verifying the tunnel over public TLS, stop the older public-facing Caddy container and confirm the VM no longer accepts direct web traffic on ports 80 and 443. The provider callback routes use the same tunnel and continue to require their provider signatures. Preserve current Zero Trust policies for staff and other apps.
+
 ## Inputs
 
 - Public Linux deployment host and SSH access, two public DNS names per deployed environment, and incoming TCP 80 and 443 at the edge. Use separate Compose projects, volumes, external network names and credentials for sandbox and production.
