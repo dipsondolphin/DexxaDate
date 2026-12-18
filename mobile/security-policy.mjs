@@ -9,6 +9,9 @@ export function apiOrigin(value, localPreview = false) {
     throw new Error('HTTPS is required. HTTP is restricted to an explicit local emulator preview.');
   return url.origin;
 }
+export function membershipBrowserUrl(value, localPreview = false) {
+  return new URL('/?view=membership', apiOrigin(value, localPreview)).href;
+}
 export function validSession(value, now = Date.now()) {
   return Boolean(value && typeof value.token === 'string' && value.token.length > 20 &&
     Number.isFinite(value.expiresAt) && value.expiresAt > now && value.expiresAt <= now + 61 * 60 * 1000);

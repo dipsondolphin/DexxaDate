@@ -45,6 +45,12 @@ The script defaults to `http://127.0.0.1:4173`. Connect the emulator or a USB te
 
 `android/` is generated and ignored. Put native changes in `plugins/withSolaceAndroid.js`, then regenerate. Do not run prebuild concurrently with Gradle. Production configuration requires your actual HTTPS API origin and `EXPO_PUBLIC_LOCAL_PREVIEW` unset; production signing, CI and distribution remain outstanding. Expo public variables are build configuration, never secrets.
 
+## Browser membership checkout
+
+Set `EXPO_PUBLIC_BILLING_WEB_ORIGIN` to the bare HTTPS origin of the billing portal in builds that can offer web billing. For a direct Android production build this is `https://billing.dexxabyte.com` after activation. The native membership screen opens the portal in the system browser. Members can sign in with the same account there. The link carries no native session token or payment details, and the app reads confirmed membership from the server on return.
+
+Keep this variable empty in store builds that must use store billing. Enable links in store builds only where the applicable program and storefront permit them. [Google Play payments policy](https://support.google.com/googleplay/android-developer/answer/10281818) · [Apple App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#payments)
+
 ## Verification and remaining work
 
 Run `npm.cmd run typecheck`, `npm.cmd test`, and `npx.cmd expo install --check` with the API environment configured. The native source compiles and the endpoint/session policy tests pass. Android bundle export, ARM64/x86_64 APK compilation and release lint pass. The APK installs and the account, MFA, profile, messaging, revocation and demo Places flows have been checked on the API 37 emulator. Detailed outcomes and remaining physical-device checks are recorded in [Android delivery status](../docs/ANDROID-APP.md).

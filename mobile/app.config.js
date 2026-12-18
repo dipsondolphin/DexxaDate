@@ -1,6 +1,9 @@
-const { apiOrigin } = require('./security-policy.mjs');
+const { apiOrigin, membershipBrowserUrl } = require('./security-policy.mjs');
 const preview = process.env.EXPO_PUBLIC_LOCAL_PREVIEW === '1';
 apiOrigin(process.env.EXPO_PUBLIC_API_URL, preview);
+if (process.env.EXPO_PUBLIC_BILLING_WEB_ORIGIN) {
+  membershipBrowserUrl(process.env.EXPO_PUBLIC_BILLING_WEB_ORIGIN, preview);
+}
 module.exports = {
   expo: {
     name: preview ? 'Solace Preview' : 'Solace', slug: 'solace', version: '0.3.0',

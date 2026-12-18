@@ -1,14 +1,61 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Modal,Platform,Text,View} from 'react-native';
+import {Linking,Modal,Platform,Text,View} from 'react-native';
 import Purchases,{PurchasesPackage} from 'react-native-purchases';
 import {WebView} from 'react-native-webview';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useSession} from './session';
+import {useResource} from './useResource';
+import {localPreview} from './api';
+import {membershipBrowserUrl} from '../security-policy.mjs';
 import {Button,Card,Field,Intro,Notice,PrivateScreen,s,Screen,Pill} from './ui';
 
 export function NativeMembershipScreen(){
+  const webOrigin = process.env.EXPO_PUBLIC_BILLING_WEB_ORIGIN;
+  if (webOrigin) return <BrowserMembershipScreen origin={webOrigin} />;
+  return <StoreMembershipScreen />;
+}
+
+function BrowserMembershipScreen({origin}: {origin: string}){
+  const membership = useResource<{name: string}>('membership/me');
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState('');
+  const launch = useRef(false);
+
+  async function openCheckout(){
+    if (launch.current) return;
+    launch.current = true;
+    setOpening(true);
+    setError('');
+    try {
+      await Linking.openURL(membershipBrowserUrl(origin, localPreview));
+    } catch {
+      setError('We could not open membership in your browser. Try again.');
+    } finally {
+      launch.current = false;
+      setOpening(false);
+    }
+  }
+
+  return <><PrivateScreen/><Screen>
+    <Intro eyebrow="A LITTLE MORE POSSIBILITY" title="Make room for more." subtitle="Manage your DexxaDate membership on the web."/>
+    <Notice text={error} error/>
+    <Card>
+      <Text style={s.heading}>Membership checkout</Text>
+      <Text style={s.body}>Sign in with the same DexxaDate account in your browser to see plans and payment options.</Text>
+      <Button title="Open checkout in browser" busy={opening} onPress={()=>void openCheckout()}/>
+    </Card>
+    <Card>
+      <Text style={s.heading}>Your confirmed membership</Text>
+      <Notice text={membership.error} error/>
+      <Text style={s.body}>{membership.data?.name ?? 'Your membership will appear here after it loads.'}</Text>
+      <Button title="Refresh membership" secondary busy={membership.loading} onPress={()=>void membership.refresh()}/>
+    </Card>
+  </Screen></>;
+}
+
+function StoreMembershipScreen(){
   const {request}=useSession();
   const [packages,setPackages]=useState<PurchasesPackage[]>([]),[catalog,setCatalog]=useState<{storeProductId:string;sku:string;kind:string}[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[memberships,setMemberships]=useState<{sku:string;periodEnd:string}[]>([]);
   const initialized=useRef(false),source=Platform.OS==='ios'?'APPLE':'GOOGLE';
