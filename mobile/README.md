@@ -9,7 +9,7 @@ React Native + Expo + TypeScript, rendered with native views. This is a first na
 - Dark plum, rose and warm-white native UI, gradient cards, shadows, cached image transitions, spring buttons, haptic feedback and reduced-motion handling for custom effects.
 - Native bottom tabs and stack navigation; fictional profile preview and profile detail screens.
 - Real API sign-in, adult registration with invitation attribution, authenticator/recovery-code login and local forgotten-password requests.
-- Native editor for the shared 47-field schema, all profile sections, individual sharing choices and canonical 20-core-field completion. New optional details are private by default. Saving uses the existing referral reconciliation; qualifying awards remain noncash pilot credits.
+- Native editor for the shared 47-field schema, all profile sections, individual sharing choices and canonical 20-core-field completion. New profiles share filled details with verified members by default and members can turn sharing off field by field. Existing profiles retain saved choices. Saving uses the existing referral reconciliation; qualifying awards remain noncash pilot credits.
 - Real private inbox/conversations with unread counts, paged history, idempotent send retries and backend-enforced women-first consent. Report, block and close actions have explicit confirmations.
 - Signed-in paged member discovery with exact shared-answer explanations, city/paid filters, passed suggestions, visibility settings and shared member details. New accounts remain gated until actual identity verification is connected.
 - Incoming/outgoing connections, accept/decline, voluntary next-step proposals, recipient agreement, persistent journey history and women-controlled conversation pause/resume.

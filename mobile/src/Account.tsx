@@ -10,6 +10,7 @@ import { Button, Card, colors, errorText, Field, Intro, Notice, Pill, PrivateScr
 import profileFields from '../../shared/profile-fields.json';
 type FieldSpec = { key: string; label: string; section: string; core?: boolean; sensitive?: boolean; placeholder?: string; options?: string[] };
 const fields: FieldSpec[] = profileFields;
+const defaultSharedFields = fields.map(field => field.key);
 export function AuthScreen({ route }: NativeStackScreenProps<RootRoutes, 'Auth'>) {
   const { accept, saved, unlock, notice, removeBiometric } = useSession();
   const [register, setRegister] = useState(Boolean(route.params?.register)), [email, setEmail] = useState(''), [password, setPassword] = useState(''), [age, setAge] = useState(''), [gender, setGender] = useState('woman'), [referralCode, setReferralCode] = useState(''), [challenge, setChallenge] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
@@ -43,12 +44,29 @@ export function Account() {
 }
 export function EditProfile() {
   const { request } = useSession(), [profile, setProfile] = useState<Profile | null>(null), [name, setName] = useState(''), [bio, setBio] = useState(''), [details, setDetails] = useState<Record<string, string>>({}), [sharedFields, setShared] = useState<string[]>([]), [section, setSection] = useState('Home & identity'), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const load = useCallback(() => { let active = true; setLoading(true); request<Profile | null>('profiles/me').then(p => { if (!active) return; setProfile(p); setName(p?.name || ''); setBio(p?.bio || ''); setDetails(p?.details || {}); setShared(p?.sharedFields || []); setError(''); }).catch(e => { if (active) setError(errorText(e)); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [request]);
+  const load = useCallback(() => {
+    let active = true;
+    setLoading(true);
+    request<Profile | null>('profiles/me').then(profile => {
+      if (!active) return;
+      setProfile(profile);
+      setName(profile?.name || '');
+      setBio(profile?.bio || '');
+      setDetails(profile?.details || {});
+      setShared(!profile || profile.isDraft ? defaultSharedFields : (profile.sharedFields ?? []));
+      setError('');
+    }).catch(error => {
+      if (active) setError(errorText(error));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [request]);
   useFocusEffect(load);
   async function save() { setBusy(true); setError(''); setNotice(''); try { const p = await request<Profile>('profiles/me', { method: 'PUT', body: { name, bio, details, sharedFields } }); setProfile(p); setNotice(`Saved · ${p.completion.percent}% complete. Your sharing choices have been saved.`); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }
-  return <><PrivateScreen /><Screen><Intro eyebrow="THE DETAILS MAKE YOU, YOU" title="Tell your story." subtitle="47 optional details. Share what feels right. Only 20 core details count toward referral qualification." /><Notice text={error} error /><Notice text={notice} /><Pill>{profile?.completion?.percent || 0}% saved completion</Pill>{loading ? <Text style={s.note}>Loading your profile…</Text> : <><Card><Field label="Display name" value={name} onChangeText={setName} maxLength={60} /><Field label="About you · at least 20 characters for completion" multiline value={bio} onChangeText={setBio} maxLength={1000} /><Text style={s.note}>Your display name and bio appear on your profile. Optional details remain private until you choose to share them.</Text></Card>
+  return <><PrivateScreen /><Screen><Intro eyebrow="THE DETAILS MAKE YOU, YOU" title="Tell your story." subtitle="47 optional details. Share what feels right. Only 20 core details count toward referral qualification." /><Notice text={error} error /><Pill>{profile?.completion?.percent || 0}% saved completion</Pill>{loading ? <Text style={s.note}>Loading your profile…</Text> : <><Card><Field label="Display name" value={name} onChangeText={setName} maxLength={60} /><Field label="About you · at least 20 characters for completion" multiline value={bio} onChangeText={setBio} maxLength={1000} /><Text style={s.note}>New profiles share filled details with verified members. Turn off sharing beside any detail you want to keep private.</Text></Card>
     {[...new Set(fields.map(f => f.section))].map(group => <Card key={group}><Pressable accessibilityRole="button" accessibilityState={{ expanded: section === group }} onPress={() => setSection(section === group ? '' : group)} style={{ paddingVertical: 6 }}><Text style={s.heading}>{group}  {section === group ? '−' : '+'}</Text><Text style={s.note}>{fields.filter(f => f.section === group && details[f.key]).length} details added</Text></Pressable>{section === group && fields.filter(f => f.section === group).map(field => <View key={field.key} style={{ gap: 10, paddingBottom: 14 }}>{field.options ? <><Text style={s.label}>{field.label}</Text><View style={s.wrap}>{['', ...field.options].map(option => <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: (details[field.key] || '') === option }} onPress={() => setDetails({ ...details, [field.key]: option })} style={{ padding: 11, borderRadius: 14, borderWidth: 1, borderColor: (details[field.key] || '') === option ? colors.rose : colors.border, backgroundColor: (details[field.key] || '') === option ? '#402B40' : colors.bg }}><Text style={s.note}>{option || 'Leave blank'}</Text></Pressable>)}</View></> : <Field label={field.label} placeholder={field.placeholder} value={details[field.key] || ''} onChangeText={value => setDetails({ ...details, [field.key]: value })} maxLength={500} />}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Text style={[s.note, { flex: 1 }]}>{field.sensitive ? 'Sensitive & optional · ' : ''}{field.core ? 'Core completion detail · ' : ''}Share on profile</Text><Switch accessibilityLabel={`Share ${field.label} on profile`} value={sharedFields.includes(field.key)} trackColor={{ false: colors.border, true: '#846070' }} thumbColor={colors.rose} onValueChange={on => setShared(on ? [...sharedFields, field.key] : sharedFields.filter(k => k !== field.key))} /></View></View>)}</Card>)}<Button title="Save profile & sharing" busy={busy} disabled={!name.trim() || !bio.trim()} icon="checkmark" onPress={save} /></>}</Screen></>;
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Text style={[s.note, { flex: 1 }]}>{field.sensitive ? 'Sensitive & optional · ' : ''}{field.core ? 'Core completion detail · ' : ''}Share on profile</Text><Switch accessibilityLabel={`Share ${field.label} on profile`} value={sharedFields.includes(field.key)} trackColor={{ false: colors.border, true: '#846070' }} thumbColor={colors.rose} onValueChange={on => setShared(on ? [...sharedFields, field.key] : sharedFields.filter(k => k !== field.key))} /></View></View>)}</Card>)}<Notice text={notice} /><Button title="Save profile & sharing" busy={busy} disabled={!name.trim() || !bio.trim()} icon="checkmark" onPress={save} /></>}</Screen></>;
 }
 type DeviceSession = { id: string; label: string; current: boolean; expires_at: number };
 export function Security() {

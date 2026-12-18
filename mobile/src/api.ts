@@ -27,7 +27,7 @@ export async function api<T>(path: string, token?: string, options: { method?: s
 }
 export { origin };
 export type LoginResult = { token: string; expiresIn: number };
-export type Profile = { id: string; name: string; bio: string; gender: string; verified: number; details: Record<string, string>; sharedFields: string[]; completion: { percent: number; completed: number; total: number } };
+export type Profile = { id: string; name: string; bio: string; gender: string; verified: number; isDraft?: boolean; details: Record<string, string>; sharedFields: string[]; completion: { percent: number; completed: number; total: number } };
 export type Thread = { id: string; memberName: string; status: string; available: boolean; canSend: boolean; initiator: string; recipient: string; started: number; paused?: boolean; stage?: string; unread: number; lastMessage: { body: string; sequence: number } | null; organization?:{favorite:boolean;archived:boolean;version:number} };
 export type Message = { id: string; sender: string; body: string; created_at: string; sequence: number };
 export type History = { account: string; connection: Pick<Thread, 'canSend' | 'initiator' | 'started' | 'paused'>; messages: Message[]; nextBefore: string | null; hasMoreAfter: boolean };
